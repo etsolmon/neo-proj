@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Neo Bazaar 3D</title>
-<meta name="claude:search" content="Interactive 3D model of the Neo Bazaar shopping and wholesale district, viewed in the browser. Orbit, zoom and fly between zones such as Moriton Mall, Barilga Store, Pharm House, small malls, wholesale stores, bus terminal, truck parking and a one-way exit tunnel to the highway. Includes a traffic simulation of the exit peak with stress tests, parked cars and trucks, an inside-shops cut-away for the wholesale units, floor buttons that cut the mall open to show pavilion plans per floor, a sun-time slider, layer toggles, clickable buildings with dimensions and an animated drive through the exit tunnel. Similar to an architectural masterplan viewer or digital twin.">
+<meta name="claude:search" content="Interactive 3D model of the Neo Bazaar shopping and wholesale district, viewed in the browser. Orbit, zoom and fly between zones such as the Neo Bazaar main mall, Barilga Store, Moriton Mall, Pharm House, wholesale stores, bus terminal, truck parking and a one-way exit tunnel to the highway. Includes a traffic simulation of the exit peak with stress tests, parked cars and trucks, an inside-shops cut-away for the wholesale units, floor buttons that cut the mall open to show pavilion plans per floor, a sun-time slider, layer toggles, clickable buildings with dimensions and an animated drive through the exit tunnel. Similar to an architectural masterplan viewer or digital twin.">
 <style>
 /* VOICE: calm architectural presentation, a model on a studio table
    IDEA: physical masterplan model under a control-room readout
@@ -156,6 +156,13 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--red);outline-of
 #sim .fine{font-size:11.5px;color:var(--mute);margin:8px 0 0}
 .lbl.xl{z-index:2}.lbl.xl b{font-weight:700}.lbl.xl.hot{background:#d23a2a;color:#fff}.lbl.xl.hot::after{background:#d23a2a}
 @media(max-width:760px){#sim{left:8px;right:8px;width:auto;top:auto;bottom:140px;max-height:52vh}}
+#phase{top:80px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:5px;z-index:4}
+#phase span{color:var(--mute);font:600 12px Inter;padding:0 6px}
+#phase button{border:0;border-radius:9px;background:none;padding:8px 12px;min-height:38px;font-weight:600;font-size:13px;white-space:nowrap}
+#phase button[data-p=p1][aria-pressed=true]{background:#2f9e5b;color:#fff}#phase button[data-p=all][aria-pressed=true]{background:#e8251a;color:#fff}
+#phase .gh{font-weight:500;border:1px solid var(--line)}#phase .gh[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+#info .ph{margin:4px 0 8px;padding-left:18px;font-size:14px;display:grid;gap:4px}
+@media(max-width:760px){#phase{top:62px;left:8px;transform:none;max-width:calc(100% - 16px);overflow-x:auto}#phase span{display:none}}
 #mhint{right:78px;bottom:96px;padding:7px 11px;font-size:12px;color:var(--mute);border-radius:10px}#mhint b{color:var(--ink);font-weight:600}
 @media(max-width:760px),(pointer:coarse){#mhint{display:none}}
 #help{right:14px;bottom:84px;padding:10px 12px;font-size:12px;color:var(--mute);max-width:240px}
@@ -201,21 +208,24 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 {
 // ---------- zone configuration (model coords, metres; north = -Z) ----------
 const ZONES = [
-  { id:'mall',  name:'Moriton Mall', sub:'Main mall with atrium', col:'#e8251a',
+  { id:'mall',  name:'Neo Bazaar', sub:'Main mall with atrium', col:'#e8251a',
     groups:[103,104,105,106,133,134,55,56,64,12], at:[-160,26,8],
-    desc:'Moriton Mall: the main 3-floor bazaar building (about 185 × 75 m) with a glazed atrium. Use the 1F / 2F / 3F buttons on the building to cut it open and see the pavilion plan of each floor.' },
-  { id:'small', name:'Small malls', sub:'Satellite retail blocks', col:'#f08a24',
-    groups:[75,52,76,77,78,79,80,81,90], at:[100,30,6],
-    desc:'Retail blocks around the central plaza.' },
-  { id:'barilga', name:'Barilga Store', sub:'Small mall, north-east', col:'#c9733d',
+    desc:'Neo Bazaar: the main 3-floor bazaar building (about 185 × 75 m) with a glazed atrium. Use the 1F / 2F / 3F buttons on the building to cut it open and see the pavilion plan of each floor.' },
+  { id:'small', name:'Barilga Store', sub:'Small mall by the car park', col:'#f08a24',
+    groups:[75], at:[-12,30,-91],
+    desc:'Barilga Store: the small mall next to the car park building, on the north side of the central parking.' },
+  { id:'pharm', name:'Pharm House', sub:'Middle small mall', col:'#2fa36b',
+    groups:[52], at:[100,30,6],
+    desc:'Pharm House: the middle small mall, between the central parking and the wholesale stores.' },
+  { id:'barilga', name:'Moriton Mall', sub:'Small mall', col:'#c9733d',
     groups:[53], at:[100,30,-91],
-    desc:'Barilga Store: the north-east small mall beside the central parking.' },
+    desc:'Moriton Mall: the small mall on the east side of the central parking.' },
   { id:'parking', name:'Car parking', sub:'Car park, roof deck and lots', col:'#2f7de1',
     groups:[101,54], at:[-160,24,-88],
     desc:'Visitor car parking between and beside the malls.' },
   { id:'bus', name:'Bus terminal', sub:'City and intercity buses', col:'#16a37a',
-    groups:[69,70,71,72,73,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,37], at:[30,8,90],
-    desc:'Bus bays and platforms along the highway frontage.' },
+    groups:[69,70,71,72,73,76,77,78,79,80,81,90,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,37], at:[60,22,92],
+    desc:'Bus terminal building (4 levels) with bus bays and platforms along the highway frontage.' },
   { id:'whole', name:'Wholesale stores', sub:'Store rows for traders', col:'#8a5cf0',
     groups:[96,97,102,135,136,137,138,92,93,94,74,86,89,82,83,84,85,87,88,41,42,43,44,45,127,128,129,130,131,132,35,36,13], at:[195,12,30],
     desc:'Rows of wholesale units with loading fronts, served from the truck yard.' },
@@ -224,10 +234,10 @@ const ZONES = [
     desc:'Truck yard and service buildings for the wholesale stores.' },
   { id:'tunnel', name:'Exit tunnel', sub:'One-way, no traffic light', col:'#111416',
     groups:[58,59,60,61,62,67,68,10,11], at:[-49,6,150],
-    desc:'One-way exit: cars ramp down south of the bazaar, pass under the highway and merge onto the eastbound lanes on a rising acceleration lane — no crossing, no traffic light.' },
-  { id:'west', name:'Pharm House', sub:'West block', col:'#2fa36b',
+    desc:'One-way exit: cars ramp down on the west side of the bazaar, pass under the highway and merge onto the southbound lanes on a rising acceleration lane — no crossing, no traffic light.' },
+  { id:'west', name:'North block', sub:'Buildings at the north end', col:'#b08d57',
     groups:[140,141,142,46,65,66,139], at:[-326,38,-60],
-    desc:'Pharm House: the buildings on the west road, linked to Moriton Mall by bridges.' },
+    desc:'The buildings at the north end of the site, linked to Neo Bazaar by bridges.' },
 ];
 const VEHICLES = new Set([2,3,4,5,6,7,8,9,11,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,143]);
 const ROADS = new Set([57,63,47,50,51,58]);
@@ -282,7 +292,8 @@ function setSun(h){
   const el = Math.sin(f * Math.PI) * THREE.MathUtils.degToRad(62) + 0.04;
   const az = THREE.MathUtils.degToRad(80 + f * 200); // east → south → west
   const d = 1400;
-  sun.position.set(Math.sin(az)*Math.cos(el)*d, Math.sin(el)*d, -Math.cos(az)*Math.cos(el)*d).add(controls.target.clone().setY(0));
+  // model axes: north = -x, east = -z, south = +x, west = +z (highway on the west side)
+  sun.position.set(-Math.cos(az)*Math.cos(el)*d, Math.sin(el)*d, -Math.sin(az)*Math.cos(el)*d).add(controls.target.clone().setY(0));
   sun.target.position.copy(controls.target).setY(0);
   const low = 1 - Math.min(1, el / 0.5);
   sun.color.setRGB(1, 0.95 - low*0.3, 0.88 - low*0.5);
@@ -375,6 +386,7 @@ function applyVis(){ groupNodes.forEach((n, g) => { const z = zoneOf.get(g); n.v
   floors.forEach((f, i) => f.grp.visible = i <= activeFloor && !ZONES[0].hidden);
   if (typeof syncRoofNames === 'function') syncRoofNames();
   if (typeof simOn !== 'undefined' && simOn) { carFleet.visible = false; rigFleet.visible = false; hrFleet.visible = false; VEHICLES.forEach(g => { const n = groupNodes.get(g); if (n) n.visible = false; }); }
+  if (typeof applyPhaseVis === 'function') applyPhaseVis();
   if (typeof whGroup !== 'undefined') { const wz = ZONES.find(z => z.id === 'whole'); whGroup.visible = whActive && !wz.hidden; if (whActive) WH_SAMPLE.forEach(g => { const n = groupNodes.get(g); if (n) n.visible = false; }); } }
 function applyLayers(){ $('#labels').classList.toggle('hide', !layerState.labels); renderer.shadowMap.enabled = layerState.shadow; sun.castShadow = layerState.shadow; scene.traverse(o=>{ if(o.material) [].concat(o.material).forEach(m=>m.needsUpdate=true); }); routeGroup.visible = layerState.route || riding; applyVis(); }
 
@@ -404,7 +416,7 @@ info.querySelector('.x').addEventListener('click', () => { info.classList.remove
 const f0 = n => Math.round(n).toLocaleString('en-US');
 function showInfo(title, tag, col, desc, box){
   const s = box.getSize(new THREE.Vector3());
-  ic.innerHTML = `<span class="tag" style="background:${col}"></span><h3></h3><p></p><dl><dt>Width (E–W)</dt><dd>${f0(s.x)} m</dd><dt>Depth (N–S)</dt><dd>${f0(s.z)} m</dd><dt>Height</dt><dd>${f0(Math.max(0,box.max.y))} m</dd><dt>Footprint</dt><dd>${(s.x*s.z/10000).toFixed(2)} ha</dd></dl>`;
+  ic.innerHTML = `<span class="tag" style="background:${col}"></span><h3></h3><p></p><dl><dt>Length (N–S)</dt><dd>${f0(s.x)} m</dd><dt>Width (E–W)</dt><dd>${f0(s.z)} m</dd><dt>Height</dt><dd>${f0(Math.max(0,box.max.y))} m</dd><dt>Footprint</dt><dd>${(s.x*s.z/10000).toFixed(2)} ha</dd></dl>`;
   ic.querySelector('.tag').textContent = tag; ic.querySelector('h3').textContent = title; ic.querySelector('p').textContent = desc;
   info.classList.add('show');
   hl.box.copy(box); hl.visible = true;
@@ -542,7 +554,7 @@ function fleet(list, geo, cols, kind){
   const m = new THREE.InstancedMesh(geo, paintMat(), Math.max(1, keep.length)); m.count = keep.length;
   const q = new THREE.Quaternion(), s = new THREE.Vector3(1,1,1), p = new THREE.Vector3(), mat = new THREE.Matrix4(), col = new THREE.Color();
   keep.forEach((c, i) => { p.set(c[0], c[1] + 0.02, c[2]); q.setFromAxisAngle(up, c[3]); m.setMatrixAt(i, mat.compose(p, q, s)); m.setColorAt(i, col.setHex(cols[(c[4] * 37 + 11) % cols.length])); });
-  m.castShadow = true; m.receiveShadow = true; m.userData.kind = kind; m.userData.count = keep.length; scene.add(m); return m;
+  m.castShadow = true; m.receiveShadow = true; m.userData.kind = kind; m.userData.count = keep.length; m.userData.keep = keep; scene.add(m); return m;
 }
 const carFleet = fleet(FILL.cars, VG.car, CAR_COLS, 'car');
 // the animated exit-route cars become Priuses too
@@ -656,7 +668,7 @@ function buildFloor(fi){
 
 // floor switch pinned to the mall + legend in the info card
 let activeFloor = -1; let whActive = false;
-const fs = document.createElement('div'); fs.className = 'fsw'; fs.setAttribute('role', 'group'); fs.setAttribute('aria-label', 'Moriton Mall floors');
+const fs = document.createElement('div'); fs.className = 'fsw'; fs.setAttribute('role', 'group'); fs.setAttribute('aria-label', 'Neo Bazaar floors');
 fs.innerHTML = '<span>Floors</span>' + PLAN.map((p, i) => `<button data-f="${i}" aria-pressed="false">${i + 1}F</button>`).join('') + '<button data-f="-1" class="all" aria-pressed="true">Whole</button>';
 document.body.append(fs); fs.style.zIndex = 2;
 const fsAnchor = new THREE.Vector3((X0 + X1) / 2, 26, Z0 - 2);
@@ -681,7 +693,7 @@ function setFloor(fi, fly){
 function showFloor(F, picked){
   const rows = Object.entries(F.stats).sort((a, b) => b[1].area - a[1].area);
   const pavs = F.pav.length, units = F.units.length, gla = rows.reduce((a, [, s]) => a + s.area, 0);
-  ic.innerHTML = `<span class="tag" style="background:#e8251a">Moriton Mall · ${F.P.name}</span><h3>Pavilion plan</h3><p></p>
+  ic.innerHTML = `<span class="tag" style="background:#e8251a">Neo Bazaar · ${F.P.name}</span><h3>Pavilion plan</h3><p></p>
     <div class="pick"></div>
     <dl><dt>Pavilions (4 × 4 m)</dt><dd>${pavs}</dd><dt>Shop units</dt><dd>${units}</dd><dt>Leasable area</dt><dd>${f0(gla)} m²</dd><dt>Gross floor</dt><dd>${f0(F.gross)} m²</dd></dl>
     <ul class="leg">${rows.map(([k, s]) => `<li><i style="background:${CATS[k].c}"></i><span>${CATS[k].n}</span><b>${s.pav ? s.pav + ' pav' : s.units + ' units'}${s.seats ? ' · ' + s.seats + ' seats' : ''}</b></li>`).join('')}</ul>
@@ -692,7 +704,7 @@ function showFloor(F, picked){
 }
 function placeFloorUI(w, h){
   pv.copy(fsAnchor).project(camera);
-  const vis = pv.z < 1 && Math.abs(pv.x) < 1.05 && Math.abs(pv.y) < 1.05 && !ZONES[0].hidden && !riding && !(typeof simOn !== 'undefined' && simOn);
+  const vis = pv.z < 1 && Math.abs(pv.x) < 1.05 && Math.abs(pv.y) < 1.05 && !ZONES[0].hidden && !riding && !(typeof simOn !== 'undefined' && simOn) && phase !== 'p1';
   fs.style.display = vis ? 'flex' : 'none';
   if (vis) fs.style.transform = `translate(${(pv.x*.5+.5)*w}px,${(-pv.y*.5+.5)*h}px) translate(-50%,-100%) translate(0,-44px)`;
   for (const b of secEl.children) { pv.copy(b._at).project(camera); const v2 = pv.z < 1 && Math.abs(pv.x) < 1.05 && Math.abs(pv.y) < 1.05; b.style.display = v2 ? 'flex' : 'none'; if (v2) b.style.transform = `translate(${(pv.x*.5+.5)*w}px,${(-pv.y*.5+.5)*h}px) translate(-50%,-100%)`; }
@@ -812,13 +824,105 @@ function showWholesale(u){
 }
 function placeWholesaleUI(w, h){
   pv.copy(wswAnchor).project(camera);
-  const vis = pv.z < 1 && Math.abs(pv.x) < 1.05 && Math.abs(pv.y) < 1.05 && !ZONES.find(z => z.id === 'whole').hidden && !riding && !(typeof simOn !== 'undefined' && simOn);
+  const vis = pv.z < 1 && Math.abs(pv.x) < 1.05 && Math.abs(pv.y) < 1.05 && !ZONES.find(z => z.id === 'whole').hidden && !riding && !(typeof simOn !== 'undefined' && simOn) && phase !== 'p1';
   wsw.style.display = vis ? 'flex' : 'none';
   if (vis) wsw.style.transform = `translate(${(pv.x*.5+.5)*w}px,${(-pv.y*.5+.5)*h}px) translate(-50%,-100%)`;
   for (const b of wsecEl.children) { pv.copy(b._at).project(camera); const v2 = pv.z < 1 && Math.abs(pv.x) < 1.05 && Math.abs(pv.y) < 1.05; b.style.display = v2 ? 'flex' : 'none'; if (v2) b.style.transform = `translate(${(pv.x*.5+.5)*w}px,${(-pv.y*.5+.5)*h}px) translate(-50%,-100%)`; }
 }
 
 
+
+// ---------- construction phases: Phase 1 (2027) / Phase 2 (2028) ----------
+const P2_GROUPS = new Set([133,134,55,56,64, 75,52,
+  96,97,135,136,137,138,74,86,89,82,83,84,85,87,88,41,42,43,44,45,127,128,129,130,131,132,13,35,36,
+  140,141,142,46,65,66,139, 40,48,49, 2,3,4,5,6,7,8,9,14,143]);
+const P1_PARTIAL = { mall:[103,104,105,106], se:[101], bar:[53] }; // built partly in Phase 1
+const BAR_TOP = 6.05;                                              // Moriton Mall: 1st floor, up to its 2nd-floor slab
+const SE_TOP = 7.1;                                                // precast car park: foundation + 1st floor (up to the +7 m deck)
+let phase = 'all', ghostOn = true;
+const BUS_GROUPS = new Set([15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,37]);
+// SE small mall gets its own cut plane
+const sePlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e4), barPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e4);
+P1_PARTIAL.bar.forEach(g => groupNodes.get(g)?.traverse(o => { if (!o.isMesh) return; const arr = [].concat(o.material).map(m => { const c = m.clone(); c.clippingPlanes = [barPlane]; c.clipShadows = true; return c; }); o.material = arr.length === 1 ? arr[0] : arr; }));
+P1_PARTIAL.se.forEach(g => groupNodes.get(g)?.traverse(o => { if (!o.isMesh) return; const arr = [].concat(o.material).map(m => { const c = m.clone(); c.clippingPlanes = [sePlane]; c.clipShadows = true; return c; }); o.material = arr.length === 1 ? arr[0] : arr; }));
+// ghosts of everything that comes in Phase 2 (and the unbuilt upper parts)
+const ghostMat = new THREE.MeshStandardMaterial({ color:0x8fb8de, transparent:true, opacity:0.16, depthWrite:false, roughness:0.6, side:THREE.DoubleSide });
+const ghostGroup = new THREE.Group(); ghostGroup.visible = false; scene.add(ghostGroup);
+for (const g of [...P2_GROUPS, ...P1_PARTIAL.mall, ...P1_PARTIAL.se, ...P1_PARTIAL.bar]) {
+  if (VEHICLES.has(g)) continue;
+  const n = groupNodes.get(g); if (!n) continue;
+  const c = n.clone(true); n.updateWorldMatrix(true, false); c.matrixAutoUpdate = false; c.matrix.copy(n.matrixWorld);
+  c.traverse(o => { if (o.isMesh) { o.material = ghostMat; o.castShadow = false; o.receiveShadow = false; o.renderOrder = 2; } });
+  ghostGroup.add(c);
+}
+// Neo Bazaar foundation: raft slab + column starters on a 9 m grid
+const fdn = new THREE.Group(); fdn.visible = false; scene.add(fdn);
+{
+  const conc = new THREE.MeshStandardMaterial({ color:0xb9b5ab, roughness:0.9 });
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(mb.max.x - mb.min.x, 0.6, mb.max.z - mb.min.z), conc);
+  slab.position.set((mb.min.x + mb.max.x) / 2, -0.05, (mb.min.z + mb.max.z) / 2); slab.receiveShadow = true; fdn.add(slab);
+  const cols = []; for (let x = mb.min.x + 2; x <= mb.max.x - 1.5; x += 9) for (let z = mb.min.z + 2; z <= mb.max.z - 1.5; z += 9) cols.push([x, z]);
+  const cm = new THREE.InstancedMesh(new THREE.BoxGeometry(0.7, 1.6, 0.7).translate(0, 0.8, 0), new THREE.MeshStandardMaterial({ color:0x9c988e, roughness:0.85 }), cols.length);
+  const m4 = new THREE.Matrix4(); cols.forEach(([x, z], i) => cm.setMatrixAt(i, m4.makeTranslation(x, 0.25, z))); cm.castShadow = true; fdn.add(cm);
+}
+const PHASE_INFO = {
+  p1: { tag:'Phase 1 · 2027', col:'#2f9e5b', title:'Phase 1 — 2027', items:[
+      'One-way exit tunnel under the highway, with the merge lane',
+      'Precast car park — foundation and 1st floor, up to the +7 m deck',
+      'Neo Bazaar foundation — raft slab and column starters (about 185 × 75 m)',
+      'Moriton Mall (south-east small mall) — 1st floor',
+      'South-east wholesale building, in front of Moriton Mall — complete (52 shops of 3 × 12 m)',
+      'All inner roads and the outdoor parking lots (740 spaces)',
+      'Bus terminal building — complete, all 4 levels — with the bus bays and platforms (30 buses)'],
+    next:'Coming in Phase 2 (shown as ghosts): car park upper decks and roof, Neo Bazaar superstructure, Moriton Mall upper floors, Barilga Store and Pharm House, the other three wholesale buildings, truck yard, the north block and the bridges.' },
+  all: { tag:'Phase 2 · 2028', col:'#e8251a', title:'Phase 2 — 2028 (complete)', items:[
+      'Precast car park — upper decks at +11 and +15 m and the roof deck at +19 m (1,104 spaces in total)',
+      'Neo Bazaar — 3 floors and atrium roof on the Phase 1 foundation',
+      'Moriton Mall upper floors; Barilga Store and Pharm House (small malls)',
+      'Wholesale stores — the other three buildings (156 shops) with covered trading streets',
+      'Truck yard with its service buildings (330 truck spaces)',
+      'The north block and the pedestrian bridges'],
+    next:'Built in Phase 1 (2027): tunnel, car park foundation and 1st floor, mall foundation, Moriton Mall 1st floor, south-east wholesale building, inner roads and parking, bus terminal building and bus parking.' },
+};
+const phEl = document.createElement('div'); phEl.id = 'phase'; phEl.className = 'pn'; phEl.setAttribute('role', 'group'); phEl.setAttribute('aria-label', 'Construction phase');
+phEl.innerHTML = '<span>Build phase</span><button data-p="p1" aria-pressed="false">Phase 1 · 2027</button><button data-p="all" aria-pressed="true">Phase 2 · 2028</button><button class="gh" aria-pressed="true" title="Show Phase 2 as see-through ghosts">Ghost</button>';
+document.body.append(phEl);
+phEl.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.classList.contains('gh')) { ghostOn = !ghostOn; b.setAttribute('aria-pressed', String(ghostOn)); applyVis(); return; } setPhase(b.dataset.p, true); });
+function setPhase(p, fly){
+  if (riding) stopRide();
+  if (p === 'p1') { if (activeFloor >= 0) setFloor(-1); if (whActive) setWholesale(false); }
+  phase = p;
+  phEl.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === p)));
+  phEl.querySelector('.gh').style.display = p === 'p1' ? '' : 'none';
+  cutPlane.constant = p === 'p1' ? 0.25 : (activeFloor >= 0 ? LEVELS[activeFloor] + 3.9 : 1e4);
+  sePlane.constant = p === 'p1' ? SE_TOP : 1e4;
+  barPlane.constant = p === 'p1' ? BAR_TOP : 1e4;
+  applyVis();
+  const I = PHASE_INFO[p];
+  ic.innerHTML = `<span class="tag" style="background:${I.col}"></span><h3></h3><ul class="ph">${I.items.map(() => '<li></li>').join('')}</ul><p class="fine"></p>`;
+  ic.querySelector('.tag').textContent = I.tag; ic.querySelector('h3').textContent = I.title;
+  ic.querySelectorAll('.ph li').forEach((li, i) => li.textContent = I.items[i]); ic.querySelector('.fine').textContent = I.next;
+  info.classList.add('show'); hl.visible = false;
+  if (fly) flyTo(new THREE.Vector3(-300, 300, 420), new THREE.Vector3(40, 0, 0));
+}
+function applyPhaseVis(){
+  const p1 = phase === 'p1';
+  for (const g of P2_GROUPS) { const n = groupNodes.get(g); if (n && p1) n.visible = false; }
+  ghostGroup.visible = p1 && ghostOn; fdn.visible = p1 && !ZONES[0].hidden;
+  if (p1) {                                      // Phase 1: only the buses are shown
+    carFleet.visible = false; rigFleet.visible = false; hrFleet.visible = false;
+    VEHICLES.forEach(g => { if (!BUS_GROUPS.has(g)) { const n = groupNodes.get(g); if (n) n.visible = false; } });
+    routeGroup.visible = riding;
+  } else if (!(typeof simOn !== 'undefined' && simOn)) routeGroup.visible = layerState.route || riding;
+  setDeckCars(!p1);
+}
+let deckCarsShown = true;
+function setDeckCars(show){
+  if (show === deckCarsShown) return; deckCarsShown = show;
+  const K = carFleet.userData.keep, q = new THREE.Quaternion(), p = new THREE.Vector3(), m = new THREE.Matrix4(), one = new THREE.Vector3(1,1,1), zero = new THREE.Vector3(0,0,0);
+  K.forEach((c, i) => { if (c[1] > 3) { p.set(c[0], c[1] + 0.02, c[2]); q.setFromAxisAngle(up, c[3]); carFleet.setMatrixAt(i, m.compose(p, q, show ? one : zero)); } });
+  carFleet.instanceMatrix.needsUpdate = true;
+}
 
 // SketchUp faces can be wound either way; light each face from the side it is seen from (no chessboard roofs)
 const NF = THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', 'normal *= (dot(normal, vViewPosition) >= 0.0 ? 1.0 : -1.0);');
@@ -839,7 +943,7 @@ const SN = {
   L:[250,-142], WS:[250,7], M2:[250,60], TY:[440,-142],
   // public roads
   WR0:[-282,-142], WR2:[-282,60], NW:[-282,-170], R2:[-45,-170], R3:[135,-170], NE:[445,-172],
-  NWout:[-480,-212], NEout:[610,-222], TM:[88,196.5], TOUT:[300,180],
+  NWout:[-480,-212], NEout:[610,-222], TM:[88,196.5], TOUT:[300,180], MC:[-282,150], MCout:[-292,330],
 };
 const P0 = 0.25;
 // [from, to, kind, lanes, speed m/s, twoWay]  kind: int | gate | road | exit | tun
@@ -853,14 +957,14 @@ const LINKS = [
   // six gates
   ['A','WR0','gate:G1',1,5,0], ['C','WR2','gate:G2',1,5,0], ['E','R2','gate:G3',1,5,0], ['I','R3','gate:G4',1,5,0], ['TY','NE','gate:G5',1,5,0],
   // public roads (2 lanes per direction)
-  ['WR2','WR0','road',2,12,0], ['WR0','NW','road',2,12,0],
+  ['WR2','WR0','road',2,12,1], ['WR0','NW','road',2,12,1], ['WR2','MC','road',2,12,1],
   ['NE','R3','road',2,12,1], ['R3','R2','road',2,12,1], ['R2','NW','road',2,12,1],
   // exits
-  ['NW','NWout','exit:NW',2,12,0], ['NE','NEout','exit:NE',2,12,0],
+  ['MC','MCout','exit:NW',2,12,0], ['NW','NWout','exit:NE',2,12,0],
 ];
 const TUN_PTS = [[-45,P0,60],[-49,0.6,70],[-49,0.6,90],[-49,-2.2,106],[-49,-4.3,121],[-49,-4.3,150],[-49,-4.3,178],[-44,-4.1,190],[-30,-3.9,196.5],[-8,-3.9,197],[40,-1.6,197],[88,0.9,196.5]];
 const TOUT_PTS = [[88,0.9,196.5],[140,1.1,192],[220,1.1,186],[300,1.1,180]];
-const DEST = { T:{ name:'Tunnel → highway', col:'#e8251a', node:'TOUT' }, NW:{ name:'NW main cross', col:'#2f7de1', node:'NWout' }, NE:{ name:'NE cross', col:'#f0a020', node:'NEout' } };
+const DEST = { T:{ name:'Tunnel → highway', col:'#e8251a', node:'TOUT' }, NW:{ name:'Main cross (NW)', col:'#2f7de1', node:'MCout' }, NE:{ name:'NE cross', col:'#f0a020', node:'NWout' } };
 
 function buildNet(cfg){
   const edges = [], out = {};
@@ -910,9 +1014,10 @@ const SCEN = [
   { id:'weekend', name:'Weekend peak', note:'80% leave over 60 min', share:0.8, win:60, split:[35,30,35] },
   { id:'closing', name:'Closing time', note:'Everyone leaves in 45 min', share:1, win:45, split:[35,30,35] },
   { id:'surge', name:'Event surge', note:'Everyone leaves in 20 min', share:1, win:20, split:[35,30,35] },
-  { id:'notunnel', name:'Tunnel closed', note:'Everyone in 45 min, tunnel shut: cars 46% NW / 54% NE, trucks and buses split the same way', share:1, win:45, split:[0,46,54] },
+  { id:'notunnel', name:'Tunnel closed', note:'Everyone in 45 min, tunnel shut: cars 46% main cross / 54% NE, trucks and buses split the same way', share:1, win:45, split:[0,46,54] },
   { id:'hwjam', name:'Highway congested', note:'Everyone in 45 min, tunnel merge at half capacity', share:1, win:45, split:[35,30,35], capT:750 },
-  { id:'signal', name:'NW signal failure', note:'Everyone in 45 min, NW cross at 40%', share:1, win:45, split:[35,30,35], capNW:560 },
+  { id:'phase1', name:'Phase 1 opening (2027)', note:'Phase 1 only: 740 outdoor cars + 30 buses, everyone leaves in 45 min (car park decks and truck yard not built yet)', share:1, win:45, split:[35,30,35], noTrucks:true, noCarPark:true },
+  { id:'signal', name:'Main cross signal failure', note:'Everyone in 45 min, main cross at 40%', share:1, win:45, split:[35,30,35], capNW:560 },
 ];
 const DEF = { capT:1500, capNW:1400, capNE:1000, gate:900 };
 
@@ -924,7 +1029,7 @@ function makeSim(sc){
   const cache = {}; const veh = [];
   SIM_V.forEach((o, i) => {
     const v = { i, o, state:'parked', len:VLEN[o.type], speedF: o.type === 'car' ? 1 : 0.8 };
-    if (r() < cfg.share) {
+    if (r() < cfg.share && !(cfg.noTrucks && (o.type === 'rig' || o.type === 'hr')) && !(cfg.noCarPark && o.hidden)) {
       const heavy = o.type !== 'car';
       if (heavy && cfg.split[0] > 0) v.dest = 'T';                                          // all trucks and buses use the tunnel
       else if (heavy) v.dest = r() * (cfg.split[1] + cfg.split[2] || 1) < cfg.split[1] ? 'NW' : 'NE';   // tunnel shut: share the crossings
@@ -1027,7 +1132,7 @@ function edgePos(e, s, lane){
 function renderSim(st){
   for (const v of st.veh) {
     const o = v.o, m = simMesh[o.type]; let x = o.x, y = o.y + 0.02, z = o.z, rot = o.rot, show = true;
-    if (v.state === 'done') show = false;
+    if (v.state === 'done' || (st.cfg.noTrucks && (o.type === 'rig' || o.type === 'hr')) || (st.cfg.noCarPark && o.hidden)) show = false;
     else if (v.state === 'access') { const f = v.as / (v.accLen || 1); x = o.x + (v.acc[1][0] - o.x) * f; z = o.z + (v.acc[1][2] - o.z) * f; y = o.y + (P0 - o.y) * f; rot = Math.atan2(-(v.acc[1][0] - o.x), -(v.acc[1][2] - o.z)); if (o.hidden) show = false; }
     else if (v.state === 'entry') { x = v.acc[1][0]; z = v.acc[1][2]; y = P0; if (o.hidden) show = false; }
     else if (v.state === 'road') { const lane = (v.k || 0) % v.edge.lanes; [x, y, z, rot] = edgePos(v.edge, v.s, lane); }
@@ -1050,19 +1155,19 @@ simEl.innerHTML = `
   <div class="clk"><span>Sim time</span><b class="tm">0:00:00</b><div class="bar"><i></i></div></div>
   <div class="kp"><div><span>Leaving</span><b class="k1"></b></div><div><span>Still parked</span><b class="k2"></b></div><div><span>On roads</span><b class="k3"></b></div><div><span>Exited</span><b class="k4"></b></div></div>
   <table class="ex"><thead><tr><th>Exit</th><th>Out / due</th><th>Queue</th><th>Max</th><th>Flow</th><th>LOS</th></tr></thead><tbody></tbody></table>
-  <div class="chart"><canvas></canvas><div class="lg"><span style="--c:#e8251a">Tunnel</span><span style="--c:#2f7de1">NW cross</span><span style="--c:#f0a020">NE cross</span><em>vehicles queuing</em></div></div>
+  <div class="chart"><canvas></canvas><div class="lg"><span style="--c:#e8251a">Tunnel</span><span style="--c:#2f7de1">Main cross</span><span style="--c:#f0a020">NE cross</span><em>vehicles queuing</em></div></div>
   <button class="all">Run all stress tests</button>
   <div class="res"></div>
   <details class="cus"><summary>Custom test settings</summary><div class="sl"></div><button class="apply">Run custom test</button></details>
-  <p class="fine">Assumptions: 1,104 car-park, 740 outdoor, 30 bus and 330 truck spaces (2,204). Capacities in veh/h: car-park exit ramps 2 × 900, lot gates 600–700, bus gate 240, truck gates 350–450, site gates onto public roads 900 each, NW main cross 1,400 (signal), NE cross 1,000, tunnel merge 1,500. Routing: all 330 trucks and 30 buses use the tunnel; cars split 35% tunnel, 30% NW main cross, 35% NE cross (adjustable below). Free speeds: 22–25 km/h on site, 43 km/h on public roads and 36 km/h in the tunnel. No background traffic. Departures follow a peaked profile over the window; vehicles take the shortest route to their exit.</p>`;
+  <p class="fine">Assumptions: 1,104 car-park, 740 outdoor, 30 bus and 330 truck spaces (2,204). Capacities in veh/h: car-park exit ramps 2 × 900, lot gates 600–700, bus gate 240, truck gates 350–450, site gates onto public roads 900 each, main cross at the highway (north-west) 1,400 (signal), NE cross on the 4-lane east road 1,000, tunnel merge 1,500. Routing: all 330 trucks and 30 buses use the tunnel; cars split 35% tunnel, 30% main cross, 35% NE cross. The highway runs along the west side; the tunnel joins its southbound lanes (adjustable below). Free speeds: 22–25 km/h on site, 43 km/h on public roads and 36 km/h in the tunnel. No background traffic. Departures follow a peaked profile over the window; vehicles take the shortest route to their exit.</p>`;
 const $s = q => simEl.querySelector(q);
 $s('.scn').innerHTML = SCEN.map(s => `<button data-s="${s.id}" role="tab">${s.name}</button>`).join('');
-const SL = [['share','Vehicles leaving',10,100,5,'%',v => v * 100],['win','Leaving window',10,120,5,' min'],['s0','Cars: tunnel share',0,100,5,'%'],['s1','Cars: NW cross share',0,100,5,'%'],['s2','Cars: NE cross share',0,100,5,'%'],['capT','Tunnel merge capacity',300,2400,100,' veh/h'],['capNW','NW cross capacity',400,2600,100,' veh/h'],['capNE','NE cross capacity',300,2000,100,' veh/h'],['gate','Each site gate capacity',300,1800,100,' veh/h']];
+const SL = [['share','Vehicles leaving',10,100,5,'%',v => v * 100],['win','Leaving window',10,120,5,' min'],['s0','Cars: tunnel share',0,100,5,'%'],['s1','Cars: main cross share',0,100,5,'%'],['s2','Cars: NE cross share',0,100,5,'%'],['capT','Tunnel merge capacity',300,2400,100,' veh/h'],['capNW','Main cross capacity',400,2600,100,' veh/h'],['capNE','NE cross capacity',300,2000,100,' veh/h'],['gate','Each site gate capacity',300,1800,100,' veh/h']];
 function cusVal(k){ const c = simCustom; return k === 'share' ? Math.round(c.share * 100) : k[0] === 's' && k.length === 2 ? c.split[+k[1]] : c[k]; }
 $s('.sl').innerHTML = SL.map(([k, n, a, b, st, u]) => `<label><span>${n} <b data-v="${k}"></b></span><input type="range" min="${a}" max="${b}" step="${st}" data-k="${k}" data-u="${u}"></label>`).join('');
 function syncSliders(){ simEl.querySelectorAll('.sl input').forEach(i => { i.value = cusVal(i.dataset.k); simEl.querySelector(`[data-v="${i.dataset.k}"]`).textContent = i.value + i.dataset.u; }); }
 $s('.sl').addEventListener('input', e => { const i = e.target; if (!i.dataset.k) return; const k = i.dataset.k, v = +i.value; if (k === 'share') simCustom.share = v / 100; else if (k.length === 2 && k[0] === 's') simCustom.split[+k[1]] = v; else simCustom[k] = v; simEl.querySelector(`[data-v="${k}"]`).textContent = v + i.dataset.u; });
-$s('.apply').addEventListener('click', () => loadScenario({ ...simCustom, id:'custom', name:'Custom', note:`${Math.round(simCustom.share * 100)}% leave over ${simCustom.win} min · cars ${simCustom.split.join('/')} (trucks and buses via tunnel) · caps T ${simCustom.capT}, NW ${simCustom.capNW}, NE ${simCustom.capNE}` }, true));
+$s('.apply').addEventListener('click', () => loadScenario({ ...simCustom, id:'custom', name:'Custom', note:`${Math.round(simCustom.share * 100)}% leave over ${simCustom.win} min · cars ${simCustom.split.join('/')} (trucks and buses via tunnel) · caps tunnel ${simCustom.capT}, main ${simCustom.capNW}, NE ${simCustom.capNE}` }, true));
 $s('.scn').addEventListener('click', e => { const b = e.target.closest('button'); if (b) loadScenario(SCEN.find(s => s.id === b.dataset.s), false); });
 $s('.pp').addEventListener('click', () => { simPlay = !simPlay; $s('.pp').textContent = simPlay ? '❚❚ Pause' : '▶ Play'; });
 $s('.rs').addEventListener('click', () => loadScenario(simScen, false));
@@ -1112,7 +1217,7 @@ function runAll(){
 }
 // exit labels in 3D
 const exitLbl = {};
-const EXIT_AT = { T:new THREE.Vector3(250, 6, 183), NW:new THREE.Vector3(-300, 8, -176), NE:new THREE.Vector3(450, 8, -178) };
+const EXIT_AT = { T:new THREE.Vector3(250, 6, 183), NW:new THREE.Vector3(-282, 8, 150), NE:new THREE.Vector3(-292, 8, -174) };
 for (const k of ['T','NW','NE']) { const b = document.createElement('div'); b.className = 'lbl xl'; b.innerHTML = `<i style="background:${DEST[k].col}"></i>${DEST[k].name} · <b>clear</b>`; b.style.display = 'none'; document.body.append(b); exitLbl[k] = b; }
 function placeExitLabels(){
   const w = innerWidth, h = innerHeight;
@@ -1153,7 +1258,7 @@ renderer.setAnimationLoop(() => {
       camera.position.copy(tp).addScaledVector(tn, -7).add(new THREE.Vector3(0, 2.6, 0));
       camLook.copy(curve.getPointAt(Math.min(1, rideU + 16/L))).add(new THREE.Vector3(0,1.0,0));
       camera.lookAt(camLook);
-      rs.textContent = tp.z < 90 ? 'Leaving the bazaar' : tp.z < 121 ? 'Ramp down' : (tp.z < 181 && tp.x < -40) ? 'Under the highway — no crossing' : tp.x < 88 ? 'Acceleration lane, climbing' : 'Merged onto highway, eastbound';
+      rs.textContent = tp.z < 90 ? 'Leaving the bazaar' : tp.z < 121 ? 'Ramp down' : (tp.z < 181 && tp.x < -40) ? 'Under the highway — no crossing' : tp.x < 88 ? 'Acceleration lane, climbing' : 'Merged onto the highway, southbound';
       cars[0].visible = true; placeCar(cars[0], Math.min(1, rideU + 6/L));
     }
   } else if (flight){
@@ -1163,8 +1268,8 @@ renderer.setAnimationLoop(() => {
   } else controls.update();
   // keep sun & shadow frustum following the view target
   const tg = controls.target; sun.target.position.set(tg.x, 0, tg.z); sun.position.sub(sun.userData.prev || tg.clone().setY(0)).add(tg.clone().setY(0)); sun.userData.prev = tg.clone().setY(0);
-  const az = Math.atan2(camera.position.x - tg.x, camera.position.z - tg.z);
-  cn.setAttribute('transform', `rotate(${THREE.MathUtils.radToDeg(az)})`);
+  { const a = tg.clone().project(camera), b = tg.clone().add(new THREE.Vector3(-25, 0, 0)).project(camera);
+    const az = Math.atan2((b.x - a.x) * camera.aspect, b.y - a.y); cn.setAttribute('transform', `rotate(${THREE.MathUtils.radToDeg(az)})`); }
   tickSim(dt);
   placeLabels();
   renderer.render(scene, camera);
