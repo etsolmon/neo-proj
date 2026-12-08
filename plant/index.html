@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NeoPrecast Plant 3D (Copy)</title>
+<meta name="claude:search" content="Interactive 3D model of a precast concrete factory site with a steel production hall, gantry-crane storage yard, mixing plant, boiler house and living block. Visitors orbit the site, switch between Phase I and full build-out, open a cutaway of the hall, click zones and production lines to see their equipment, and play animated material, logistics, production and people flows. Styled like an architectural aerial rendering with blue sky, green hills and tree-lined fences.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm architectural presentation, like a developer's aerial rendering with a clean spec sheet beside it
+   IDEA: the plant's own site board: the 3D site is the picture, the panel is the drawing legend and equipment schedule
+   PICTURE: full-bleed GLB model in daylight, sky, hills, trees, white gantries, grey hall with the NeoPrecast mark
+   COLOUR and TYPE: NeoPrecast cobalt #1557d6, door orange #e2762a, white panels; Space Grotesk titles, Inter text
+   LAYOUT: canvas fills the screen; floating legend panel left, view and layer controls bottom; panel becomes a bottom sheet on phones */
+:root{color-scheme:light dark;--bg:light-dark(#eef3f8,#0d1420);--card:light-dark(rgba(255,255,255,.94),rgba(17,25,38,.94));--ink:light-dark(#101826,#e9eef6);--mute:light-dark(#5b6676,#9aa7b8);--line:light-dark(#dfe5ee,#2a3648);--blue:#1557d6;--blue2:light-dark(#e8effd,#16294d);--org:#e2762a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;margin:0;line-height:1.1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;background:linear-gradient(#5b97dc,#cfe2f3)}
+.brand{position:fixed;top:14px;left:14px;display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;background:var(--card);border-radius:12px;box-shadow:0 6px 24px rgba(10,30,60,.16);z-index:5}
+.mk{width:34px;height:34px;border-radius:8px;background:var(--blue);color:#fff;display:grid;place-items:center;font:700 22px "Space Grotesk",sans-serif}
+.brand h1{font-size:18px}.brand p{margin:0;font-size:12px;color:var(--mute)}
+</style>
+<div class="brand"><div class="mk">N</div><div><h1>NeoPrecast plant</h1><p>Precast concrete factory · interactive 3D</p></div></div>
+<canvas id="c" aria-label="3D model of the precast concrete factory"></canvas>
+
+<style>
+.panel{position:fixed;top:76px;left:14px;bottom:84px;width:360px;display:flex;flex-direction:column;background:var(--card);border-radius:14px;box-shadow:0 10px 36px rgba(10,30,60,.18);z-index:5;overflow:hidden}
+.tabs{display:flex;border-bottom:1px solid var(--line);padding:0 6px}
+.tabs button{flex:1;background:none;border:0;padding:12px 4px 10px;font-weight:600;font-size:13px;color:var(--mute);border-bottom:2px solid transparent;min-height:44px}
+.tabs button[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
+.pane{flex:1;overflow:auto;padding:14px 14px 18px;display:none}.pane.on{display:block}
+.pane h2{font-size:17px;margin-bottom:4px}.pane .sub{color:var(--mute);font-size:12.5px;margin:0 0 12px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 12px}
+.seg button{border:1px solid var(--line);background:none;border-radius:10px;padding:10px 8px;text-align:left;min-height:44px}
+.seg button b{display:block;font:600 14px "Space Grotesk",sans-serif}.seg button span{font-size:12px;color:var(--mute)}
+.seg button[aria-pressed=true]{border-color:var(--blue);background:var(--blue2)}
+.play{width:100%;border:0;background:var(--blue);color:#fff;border-radius:10px;padding:11px;font-weight:600;min-height:44px;margin-bottom:14px}
+.ph{border-left:3px solid var(--c);padding:2px 0 2px 10px;margin:0 0 14px}
+.ph h3{font-size:14px;margin-bottom:4px}.ph ul{margin:0;padding-left:16px;color:var(--mute);font-size:12.5px}.ph li{margin:2px 0}
+.kp{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0 6px}.kp div{background:var(--blue2);border-radius:10px;padding:8px 10px}.kp b{display:block;font:600 16px "Space Grotesk",sans-serif;white-space:nowrap}.kp span{font-size:11.5px;color:var(--mute)}
+.gt{display:grid;grid-template-columns:118px 1fr;gap:4px 8px;font-size:11.5px;align-items:center}.gt .tr{position:relative;height:12px;background:var(--line);border-radius:3px}.gt .tr i{position:absolute;top:0;bottom:0;border-radius:3px;background:var(--c)}.gt .ax{display:flex;justify-content:space-between;color:var(--mute);font-size:10.5px}
+.zl{display:flex;flex-direction:column;gap:6px}
+.zl button{display:grid;grid-template-columns:14px 1fr auto;gap:10px;align-items:center;text-align:left;background:none;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px}
+.zl button:hover,.zl button.act{border-color:var(--blue);background:var(--blue2)}
+.sw{width:14px;height:14px;border-radius:4px;background:var(--c)}
+.zl b{font-weight:600;font-size:13px;display:block}.zl small{color:var(--mute);font-size:11.5px}
+.tag{font-size:11px;font-weight:600;border-radius:20px;padding:2px 8px;background:var(--blue2);color:var(--blue);white-space:nowrap}
+.tag.p2{background:light-dark(#fff2e4,#3a2412);color:var(--org)}
+details.ln{border:1px solid var(--line);border-radius:10px;margin-bottom:8px;overflow:hidden}
+details.ln summary{list-style:none;cursor:pointer;padding:10px 12px;display:flex;justify-content:space-between;gap:8px;align-items:center;font-weight:600;min-height:44px}
+details.ln summary::-webkit-details-marker{display:none}
+details.ln summary small{font-weight:400;color:var(--mute)}
+.eq{display:grid;grid-template-columns:28px 1fr auto;gap:8px;padding:8px 12px;border-top:1px solid var(--line);cursor:pointer;font-size:12.5px}
+.eq:hover,.eq.act{background:var(--blue2)}
+.eq .n{color:var(--mute);font-variant-numeric:tabular-nums}.eq .q{font-weight:600;white-space:nowrap;text-align:right}
+.eq i{display:block;font-style:normal;color:var(--mute);font-size:11.5px}
+.fl{display:flex;flex-direction:column;gap:6px;margin:8px 0 14px}
+.fl label{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px;cursor:pointer}
+.fl input{width:18px;height:18px;accent-color:var(--blue)}
+.dash{width:34px;height:0;border-top:4px dashed var(--c)}
+.note{font-size:12px;color:var(--mute);margin-top:10px}
+</style>
+<style>
+.pbar{position:fixed;top:76px;left:14px;display:flex;gap:6px;z-index:5;background:var(--card);padding:5px;border-radius:12px;box-shadow:0 6px 24px rgba(10,30,60,.16)}
+.pbar button{border:0;background:none;border-radius:9px;padding:9px 14px;font-weight:600;font-size:13.5px;min-height:40px;white-space:nowrap}
+.pbar button:hover{background:var(--blue2)}.pbar button[aria-pressed=true]{background:var(--blue);color:#fff}
+@media (max-width:700px){.bar{top:58px;left:8px;right:8px;justify-content:space-between}.pbar button{padding:8px 9px;font-size:13px}}
+</style>
+<div class="pbar" role="toolbar" aria-label="Phases and flows">
+  <button id="ph1" aria-pressed="false">Phase I</button>
+  <button id="ph2" aria-pressed="true">Phase II</button>
+  <button id="playPh" aria-pressed="false" hidden>▶ Play</button>
+  <button id="flowB" aria-pressed="false">Flows</button>
+</div>
+
+<style>
+.dock{position:fixed;left:14px;right:14px;bottom:14px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;z-index:5;pointer-events:none}
+.grp{flex:none;display:flex;gap:2px;background:var(--card);border-radius:12px;padding:4px;box-shadow:0 6px 24px rgba(10,30,60,.16);pointer-events:auto}
+.grp button{border:0;background:none;border-radius:9px;padding:8px 12px;font-weight:500;font-size:13px;min-height:40px;white-space:nowrap}
+.grp button:hover{background:var(--blue2)}
+.grp button[aria-pressed=true]{background:var(--blue);color:#fff}
+.info{position:fixed;top:14px;right:14px;width:330px;max-height:calc(100% - 110px);overflow:auto;background:var(--card);border-radius:14px;box-shadow:0 10px 36px rgba(10,30,60,.2);padding:16px;z-index:6;display:none}
+.info.on{display:block}
+.info h3{font-size:18px;margin:6px 0 2px;padding-right:30px}.info .mn{color:var(--mute);font-size:12.5px;margin:0 0 8px}
+.info p{margin:6px 0;font-size:13px}
+.info .x{position:absolute;top:8px;right:8px;width:36px;height:36px;border:0;background:none;font-size:20px;border-radius:8px}
+.info table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+.info td{border-top:1px solid var(--line);padding:6px 4px;vertical-align:top}.info td:last-child{text-align:right;white-space:nowrap;font-weight:600}
+.info td i{display:block;color:var(--mute);font-style:normal}
+.cmp{position:fixed;right:14px;bottom:124px;width:54px;height:54px;border-radius:50%;background:var(--card);box-shadow:0 4px 16px rgba(10,30,60,.2);z-index:5;display:grid;place-items:center}
+.cmp i{position:relative;width:8px;height:40px;display:block}
+.cmp i::before{content:"";position:absolute;left:0;top:4px;border:4px solid transparent;border-bottom:16px solid #d23b2f;border-top:0}
+.cmp i::after{content:"";position:absolute;left:0;bottom:4px;border:4px solid transparent;border-top:16px solid #9aa3ad;border-bottom:0}
+.cmp b{position:absolute;top:-13px;left:50%;transform:translateX(-50%);font:700 10px Inter,sans-serif;color:#d23b2f}
+.bld{position:fixed;top:14px;left:50%;transform:translateX(-50%);width:min(520px,calc(100% - 700px));min-width:340px;background:var(--card);border-radius:14px;box-shadow:0 10px 36px rgba(10,30,60,.2);padding:10px 14px 8px;z-index:6}
+.bt{display:flex;align-items:center;gap:12px}.bt b{font:700 26px "Space Grotesk",sans-serif;color:var(--blue);min-width:62px}.bt span{flex:1;font-weight:600;font-size:14px;line-height:1.3}
+.bt button{width:40px;height:40px;border:0;border-radius:10px;background:var(--blue2);font-size:15px}
+.bld input{width:100%;accent-color:var(--blue);margin:8px 0 0;height:24px}.bx{display:flex;justify-content:space-between;font-size:10.5px;color:var(--mute)}
+.bld[hidden]{display:none}
+@media (max-width:700px){.bld{left:8px;right:8px;transform:none;width:auto;min-width:0;top:112px}}
+#labels{position:fixed;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+.lb{position:absolute;transform:translate(-50%,-100%);background:rgba(255,255,255,.93);color:#101826;border-radius:8px;padding:4px 8px 4px 7px;font-size:12px;font-weight:600;white-space:nowrap;box-shadow:0 3px 12px rgba(0,0,0,.18);pointer-events:auto;cursor:pointer;border-left:4px solid var(--c);transition:opacity .2s}
+.lb small{display:block;font-weight:400;color:#5b6676;font-size:10.5px}
+.lb::after{content:"";position:absolute;left:50%;bottom:-6px;width:2px;height:6px;background:rgba(255,255,255,.93);transform:translateX(-50%)}
+.lb.in{border-left-color:#333;font-size:11px;padding:3px 7px}
+.load{position:fixed;inset:0;display:grid;place-items:center;z-index:9;background:linear-gradient(#5b97dc,#cfe2f3);transition:opacity .6s}
+.load div{background:var(--card);padding:18px 22px;border-radius:14px;min-width:260px;box-shadow:0 10px 36px rgba(10,30,60,.2)}
+.bar{height:6px;background:var(--line);border-radius:4px;margin-top:10px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--blue);transition:width .2s}
+.hint{text-align:right;line-height:1.5;position:fixed;right:14px;bottom:78px;font-size:11.5px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.5);z-index:4;pointer-events:none}
+.pt{display:none}
+
+@media (max-width:700px){
+  .brand{top:8px;left:8px;padding:6px 10px 6px 6px}.brand p{display:none}
+  .dock{left:8px;right:8px;bottom:8px;justify-content:flex-start;overflow-x:auto;flex-wrap:nowrap}
+  .info{top:auto;bottom:64px;left:8px;right:8px;width:auto;max-height:40%}
+  .hint{display:none}.cmp{bottom:64px;right:8px}
+}
+</style>
+<div class="dock">
+  <div class="grp" id="views">
+    <button data-v="aerial" aria-pressed="true">Aerial</button>
+    <button data-v="plan">Plan</button>
+    <button data-v="hall">Hall</button>
+    <button data-v="yard">Yard</button>
+    <button data-v="util">Utilities</button>
+    <button data-v="loc">Location</button>
+  </div>
+  <div class="grp">
+    <button id="tCut" aria-pressed="false">Cutaway</button>
+    <button id="tLab" aria-pressed="true">Labels</button>
+    <button id="tRot" aria-pressed="false">Orbit</button>
+  </div>
+</div>
+<div class="hint">Left-drag to orbit · hold wheel or right button to move · scroll to zoom<br>Imagery © 2026 Airbus · Google Earth</div>
+<div class="cmp" aria-label="North arrow"><i id="needle"><b>N</b></i></div>
+<div class="bld" id="bld" hidden><div class="bt"><b id="bM">M0</b><span id="bC">Start of works</span><button id="bP" aria-label="Pause">❚❚</button><button id="bX" aria-label="Close">×</button></div><input type="range" id="bS" min="0" max="24" step="0.05" value="0" aria-label="Month"><div class="bx"><span>M0</span><span>M6</span><span>M12</span><span>M18</span><span>M24</span></div></div>
+<div class="info" id="info"><button class="x" id="infoX" aria-label="Close">×</button><div id="infoBody"></div></div>
+<div id="labels"></div>
+<div class="load" id="load"><div><b>Loading the plant model…</b><div class="bar"><i id="bar"></i></div><small id="ltxt" style="color:var(--mute)">0 MB</small></div></div>
+
+<script src="lib/three.min.js"></script>
+<script src="lib/GLTFLoader.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script>
+{
+if (!window.THREE) { document.getElementById('ltxt').textContent = 'The 3D library did not load. Please reload the page.'; throw new Error('THREE missing'); }
+const T = THREE;
+T.ColorManagement.legacyMode = false;
+const EQ = [[1, "Double-T Slab Bed Production Line", "Bed Production Line", "Pretensioning Prestress Tensioning System", "先张预应力张拉系统", "Hydraulic jack + oil pump, clamping fixtures, couplers", "", "2", "Set"], [2, "Double-T Slab Bed Production Line", "Bed Production Line", "Long-line Bed Steel Formwork + Adjustable End Forms", "长线台座钢模工装+可调节端模", "Suited for 2.4 m standard double-T slabs, 120 m bed", "", "2", "Set"], [3, "Double-T Slab Bed Production Line", "Bed Production Line", "Mobile Steam Curing Cover System", "移动蒸汽养护罩系统", "Insulated type, suited for 120 m bed", "", "2", "Set"], [4, "Double-T Slab Bed Production Line", "Bed Production Line", "Double-T Slab Distribution & Vibration Set", "双T板布料、振捣成套", "Traveling distributor, attached + internal vibrator set", "", "1", "Set"], [5, "Double-T Slab Bed Production Line", "Bed Production Line", "Double-T Dedicated Spreader & Turning Fixture", "双T专用吊具、翻转工装", "Double-T slab dedicated spreaders, support racks, transfer fixtures", "", "1", "Batch"], [6, "PC Floor Casting Line", "Concrete Distribution System", "PC Production Platform", "PC生产平台", "", "", "40", "Unit"], [7, "PC Floor Casting Line", "Concrete Distribution System", "Automatic Traveling Concrete Distributor", "自动行走布料机", "", "", "1", "Unit"], [8, "PC Floor Casting Line", "Concrete Distribution System", "Feeding Rack and Concrete Skip Car (3 m³)", "送料架和鱼雷罐（3m³）", "", "", "1", "Set"], [9, "PC Floor Casting Line", "Curing System", "Intelligent Steam Curing Cover", "智能蒸汽养护罩", "", "", "4", "Set"], [10, "PC Floor Casting Line", "Rebar Processing System", "GW32B Rebar Bending Machine", "GW32B钢筋弯曲机", "", "", "3", "Unit"], [11, "PC Floor Casting Line", "Rebar Processing System", "SGT5-15D Rebar Straightening & Cutting Machine", "SGT5-15D钢筋调直切断机", "", "", "4", "Unit"], [12, "PC Floor Casting Line", "Rebar Processing System", "GQ40 Rebar Cutting Machine", "GQ40型钢筋切断机", "", "", "1", "Unit"], [13, "PC Floor Casting Line", "PC Handling & Transport System", "Mold Storage Rack", "模具存放架", "", "", "10", "Set"], [14, "PC Floor Casting Line", "PC Handling & Transport System", "Wall Panel Storage Pallet", "墙板存放托盘", "", "", "50", "Unit"], [15, "PC Floor Casting Line", "PC Handling & Transport System", "Overhead Crane (QD-10t, 23.5 m span)", "行车（QD-10t 23.5m）", "", "", "1", "Unit"], [16, "PC Floor Casting Line", "PC Handling & Transport System", "Complete Laboratory Equipment Set", "实验室设备全套", "", "", "1", "Set"], [17, "Hollow-Core Slab Production Line", "Production Line", "SP Hollow-Core Slab Extrusion Main Machine", "SP空心板挤压成型主机", "1200 mm wide, for 400 mm thick slabs, high-thrust cold-resistant motor", "", "2", "Unit"], [18, "Hollow-Core Slab Production Line", "Production Line", "Prestress Tensioning System", "预应力张拉系统", "Heavy-duty jack, oil pump, anchors, force-measuring device", "", "2", "Set"], [19, "Hollow-Core Slab Production Line", "Production Line", "Traveling Diamond Cutting Saw", "行走式金刚石切割锯", "Large-diameter blade, cuts slabs up to 400 mm thick", "", "1", "Set"], [20, "Hollow-Core Slab Production Line", "Production Line", "Concrete Shuttle Feeding Cart", "混凝土穿梭喂料小车", "Large 3 m³ hopper, for high-volume distribution", "", "1", "Set"], [21, "Hollow-Core Slab Production Line", "Production Line", "Bed Cleaning, Oiling & Strand Threading Integrated Machine", "台座清理、涂油、穿线一体机", "Sweeping, release-agent spraying, strand pulling", "", "1", "Set"], [22, "Hollow-Core Slab Production Line", "Production Line", "Movable Insulated Steam Curing Cover", "可移动保温蒸汽养护罩", "For 120 m long-line bed, enhanced sealing & insulation", "", "2", "Set"], [23, "Hollow-Core Slab Production Line", "Production Line", "Panel Dedicated Spreader & Vacuum Suction Lifter", "板件专用吊具、真空吸盘吊架", "For 1200W×400T hollow-core slabs, multi-point heavy-duty", "", "1", "Batch"], [24, "Hollow-Core Slab Production Line", "Production Line", "Strand Uncoiling, Straightening & Storage Fixture", "钢绞线放卷、调直、收存工装", "Strand reel rack, guides, straightener, multi-reel positions", "", "2", "Set"], [25, "Hollow-Core Slab Production Line", "Production Line", "Core Molds, Wear-Resistant Parts & First Batch of Spare Parts", "芯模、耐磨配件、易损件首批备件", "Core molds for 400 mm slabs, wear blocks, screw blades", "", "1", "Batch"], [26, "Hollow-Core Slab Production Line", "Production Line", "Electrical Control System, Low-Temp Cable & Control Cabinet", "生产线电控系统、低温电缆、控制柜", "Cold-resistant PLC, low-temp cable, heated/dehumidified control cabinet", "", "1", "Set"], [27, "Hollow-Core Slab Production Line", "Production Line", "Storage Racks, Transfer Support Racks & Fixture Accessories", "存放架、转运垫架、工装辅件", "Storage racks for 400 mm slabs, timber support brackets", "", "1", "Batch"], [28, "Plant Area & Storage Yard", "Plant Phase I", "Overhead Crane (QD-16t, 23.5 m span)", "行车（QD-16t 23.5m）", "Span arranged per bed layout", "Double-T formwork lifting and finished slab demolding", "3", "Unit"], [29, "Plant Area & Storage Yard", "Plant Phase I", "Concrete Mixing Plant (Model 75)", "搅拌站（75型）", "Model 75", "", "1", "Set"], [30, "Plant Area & Storage Yard", "Plant / Storage Yard", "Forklift (12 t)", "叉车（12T）", "12 t", "In-plant short-haul transport and mold transfer", "2", "Unit"], [31, "Plant Area & Storage Yard", "Plant / Storage Yard", "Loader (Bucket Capacity 3 m³)", "装载车（斗容量3m³）", "Bucket capacity 3 m³", "Mixing plant loading, site leveling, snow removal", "1", "Unit"], [32, "Plant Area & Storage Yard", "Plant Phase II", "Overhead Crane (QD-16t, 26.5 m span)", "行车（QD-16t 26.5m）", "QD-16t, 26.5 m span", "PC component lifting on the floor line", "9", "Unit"], [33, "Plant Area & Storage Yard", "Plant Phase II", "Concrete Mixing Plant (Model 120)", "搅拌站（120型）", "Model 120", "", "1", "Set"], [34, "Plant Area & Storage Yard", "Storage Yard", "Overhead Crane (QD-16t, 26.5 m span)", "行车（QD-16t 26.5m）", "QD-16t, 26.5 m span", "Double-T and hollow-core slab storage and loading", "4", "Unit"], [35, "Plant Area & Storage Yard", "Storage Yard", "Overhead Crane (QD-50t, 26.5 m span)", "行车（QD-50t 26.5m）", "QD-50t, 26.5 m span", "Double-T and hollow-core slab storage and loading", "4", "Unit"], [36, "Plant Area & Storage Yard", "Storage Yard", "Truck Crane 25 t", "汽车吊25t", "25 t mobile truck crane", "Equipment maintenance and occasional lifting", "1", "Unit"], [37, "Plant Area & Storage Yard", "Storage Yard", "Heavy Flatbed Trailer", "重型平板拖车", "Recommended load 30–40 t, carries 18–24 m components", "Finished component out-bound transport", "2", "Unit"], [38, "Utilities", "Boiler", "Chain-grate Coal-fired Steam Boiler", "链条炉排燃煤蒸汽锅炉", "4 t/h, 1.25 MPa saturated steam, cold-resistant lining", "Supplies steam for all curing and production", "2", "Unit"], [39, "Utilities", "Boiler", "Boiler Auxiliaries (induced-draft & forced-draft fans, feed pumps)", "锅炉配套辅机（引风机、鼓风机、给水泵）", "Matching 4 t boiler, low-temperature motors", "For combustion air, flue gas and continuous feed water", "2", "Set"], [40, "Utilities", "Boiler", "Boiler Platform, Ladder & Shell Insulation", "锅炉平台扶梯、炉体保温", "Suited to boiler body", "Access for operation/maintenance; reduces heat loss", "2", "Set"], [41, "Heat Source Plant", "Boiler", "Steam Header (Collecting Drum)", "分汽缸（集汽包）", "Sized for future 12 t/h total load, DN400", "Collects boiler steam and distributes to production lines", "1", "Unit"], [42, "Heat Source Plant", "Coal & Ash Handling", "Coal Receiving Pit + Enclosed Bucket Elevator", "受煤坑 + 密闭上煤斗提机", "Bucket elevator, enclosed insulated gallery", "Receives raw coal and conveys to boiler bunker", "1", "Set"], [43, "Heat Source Plant", "Coal & Ash Handling", "Vibrating Frozen-coal Breaker Hopper", "炉前振动破冻煤斗", "At boiler feed inlet", "Breaks frozen coal, prevents hopper blockage and coal starvation", "2", "Set"], [44, "Heat Source Plant", "Coal & Ash Handling", "Heavy-duty Scraper Ash Conveyor", "刮板除渣机（重型）", "Cold-resistant scrapers, continuous discharge", "Continuously discharges bottom ash to the ash silo", "2", "Unit"], [45, "Heat Source Plant", "Coal & Ash Handling", "Ash Buffer Silo", "炉渣缓冲渣仓", "Insulated silo", "Temporary ash storage for truck loading", "1", "Set"], [46, "Heat Source Plant", "Flue-gas Treatment", "Bag Filter", "布袋除尘器", "Air volume for three 4 t boilers", "Dust removal to meet particulate emission limits", "1", "Set"], [47, "Heat Source Plant", "Flue-gas Treatment", "Dual-alkali Desulphurisation Tower", "双碱法脱硫塔", "Matching total flue-gas flow", "SO₂ removal to meet emission limits", "1", "Set"], [48, "Heat Source Plant", "Flue-gas Treatment", "Steel Chimney", "钢制烟囱", "H = 35 m, rain cap and bottom drain", "Elevated flue-gas discharge and dispersion", "1", "Unit"], [51, "Heat Source Plant", "Control & Electrical", "Boiler PLC Central Control Cabinet", "锅炉系统 PLC 集中控制柜", "Arctic-grade PLC, internal heating and dehumidification", "Pressure/temperature monitoring; interlocked start of standby generators", "1", "Set"], [52, "Heat Source Plant", "Control & Electrical", "Arctic Cables, Valve & Instrument Heat Tracing", "低温电缆、阀门与仪表电伴热", "Outdoor valves and instruments", "Prevents valve/instrument freeze-up and cable embrittlement", "1", "Batch"], [53, "Heat Source Plant", "Control & Electrical", "Boiler House Indoor Heating System", "锅炉房室内采暖系统", "Radiators, indoor ≥15℃", "Winter heating for boiler and water-treatment rooms", "1", "Set"]];
+/* ---------- coordinates: drawing px -> world metres (world = model + OFF) ---------- */
+const OFF = new T.Vector3(788, 0, 795);
+const X = px => 110 - (px - 340) * 0.294, Z = py => 111 - (py - 225) * 0.278;
+const R = (a, b, c, d) => { const x1 = X(a), x2 = X(c), z1 = Z(b), z2 = Z(d); return { x: (x1 + x2) / 2, z: (z1 + z2) / 2, w: Math.abs(x1 - x2), d: Math.abs(z1 - z2), x1: Math.min(x1, x2), x2: Math.max(x1, x2), z1: Math.min(z1, z2), z2: Math.max(z1, z2) }; };
+
+/* ---------- renderer / scene ---------- */
+const cv = document.getElementById('c');
+let ren; try { ren = new T.WebGLRenderer({ canvas: cv, antialias: true }); } catch (e) { document.getElementById('ltxt').textContent = '3D graphics (WebGL) are turned off in this browser. Enable hardware acceleration or try Chrome, Edge or Safari.'; throw e; }
+ren.setPixelRatio(Math.min(devicePixelRatio, 2));
+ren.outputEncoding = T.sRGBEncoding; ren.toneMapping = T.ACESFilmicToneMapping; ren.toneMappingExposure = 1.0;
+ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap; ren.localClippingEnabled = true;
+const scene = new T.Scene();
+scene.fog = new T.Fog(0xc8d6e4, 6000, 26000);
+const cam = new T.PerspectiveCamera(38, 1, 1, 40000);
+const ctl = new T.OrbitControls(cam, cv);
+ctl.enableDamping = true; ctl.dampingFactor = .08; ctl.maxPolarAngle = Math.PI * .495; ctl.minDistance = 15; ctl.maxDistance = 6000;
+ctl.screenSpacePanning = false;
+ctl.mouseButtons = { LEFT: T.MOUSE.ROTATE, MIDDLE: T.MOUSE.PAN, RIGHT: T.MOUSE.PAN }; ctl.panSpeed = 1.2;
+cv.addEventListener('pointerdown', e => { if (e.button === 1) { e.preventDefault(); cv.style.cursor = 'grabbing'; } });
+addEventListener('pointerup', () => cv.style.cursor = '');
+cv.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); });
+
+const hemi = new T.HemisphereLight(0xdcecff, 0x7c8a5a, .75); scene.add(hemi);
+const sun = new T.DirectionalLight(0xfff3e0, 2.1);
+sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, { left: -230, right: 230, top: 230, bottom: -230, near: 50, far: 1100 });
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = .4;
+scene.add(sun); scene.add(sun.target);
+const placeSun = () => { const el = T.MathUtils.degToRad(40), az = T.MathUtils.degToRad(20); const hz = NORTH.clone().multiplyScalar(-Math.cos(az)).addScaledVector(EAST, -Math.sin(az)); sun.position.copy(hz.multiplyScalar(Math.cos(el) * 520)).setY(Math.sin(el) * 520); };
+
+/* ---------- canvas textures ---------- */
+function ctex(w, h, draw, rep) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8; if (rep) { t.wrapS = t.wrapT = T.RepeatWrapping; } return t; }
+const rnd = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+function noise(base, amt, n) { return (g, w, h) => { g.fillStyle = base; g.fillRect(0, 0, w, h); for (let i = 0; i < n; i++) { const v = (rnd() - .5) * amt; g.fillStyle = v > 0 ? `rgba(255,255,255,${v})` : `rgba(0,0,0,${-v})`; const s = 1 + rnd() * 3; g.fillRect(rnd() * w, rnd() * h, s, s); } }; }
+const grassT = ctex(256, 256, noise('#6f8f4a', .2, 5000), 1); grassT.repeat.set(160, 160);
+const grass2T = ctex(256, 256, noise('#86ad5b', .18, 4000), 1);
+const asphT = ctex(256, 256, noise('#6d7175', .12, 6000), 1);
+const concT = ctex(256, 256, noise('#bdbcb6', .10, 5000), 1);
+const cladT = ctex(64, 64, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#8a9097'); gr.addColorStop(.45, '#a5abb1'); gr.addColorStop(.5, '#6f757c'); gr.addColorStop(1, '#8a9097'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, 1);
+const roofT = ctex(64, 64, (g, w, h) => { g.fillStyle = '#7d8389'; g.fillRect(0, 0, w, h); g.fillStyle = '#9aa0a6'; g.fillRect(0, 0, 6, h); g.fillStyle = '#6a7076'; g.fillRect(8, 0, 3, h); }, 1);
+const stoneT = ctex(256, 256, (g, w, h) => { g.fillStyle = '#ddd7cb'; g.fillRect(0, 0, w, h); for (let f = 0; f < 4; f++) { const y = f * 64; g.fillStyle = 'rgba(150,140,125,.35)'; g.fillRect(0, y + 60, w, 4); for (let c = 0; c < 4; c++) { g.fillStyle = '#2d3c4b'; g.fillRect(c * 64 + 10, y + 16, 44, 36); g.fillStyle = '#5d7690'; g.fillRect(c * 64 + 12, y + 18, 40, 12); g.fillStyle = '#ddd7cb'; g.fillRect(c * 64 + 31, y + 16, 2, 36); } } g.fillStyle = '#ddd7cb'; g.fillRect(0, 0, 16, 12); }, 1);
+const winT = ctex(128, 256, (g, w, h) => { g.fillStyle = '#e8dccb'; g.fillRect(0, 0, w, h); for (let y = 6; y < h; y += 16) for (let x = 6; x < w; x += 16) { g.fillStyle = rnd() > .3 ? '#5d7080' : '#8fa6b8'; g.fillRect(x, y, 9, 9); } }, 1);
+const winT2 = ctex(128, 256, (g, w, h) => { g.fillStyle = '#c98a76'; g.fillRect(0, 0, w, h); for (let y = 6; y < h; y += 16) for (let x = 6; x < w; x += 16) { g.fillStyle = rnd() > .3 ? '#5a6672' : '#93a5b3'; g.fillRect(x, y, 9, 9); } }, 1);
+function logoTex(dark) { return ctex(1024, 192, (g, w, h) => { g.fillStyle = dark ? '#2b3036' : '#ffffff'; g.fillRect(0, 0, w, h); g.fillStyle = '#1557d6'; g.fillRect(40, 26, 140, 140); g.fillStyle = '#fff'; g.font = '700 120px "Space Grotesk",Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('N', 110, 102); g.fillStyle = dark ? '#ffffff' : '#1d2733'; g.textAlign = 'left'; g.font = '600 118px "Space Grotesk",Arial'; g.fillText('NeoPrecast', 210, 102); }); }
+const dashT = ctex(128, 32, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#fff'; g.fillRect(0, 9, 60, 14); g.beginPath(); g.moveTo(60, 2); g.lineTo(88, 16); g.lineTo(60, 30); g.fill(); }, 1);
+const cloudT = ctex(256, 128, (g, w, h) => { for (let i = 0; i < 26; i++) { const x = 40 + rnd() * 176, y = 50 + rnd() * 40, r = 18 + rnd() * 34; const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } });
+
+/* ---------- material helpers ---------- */
+const planeB = new T.Plane(new T.Vector3(0, 0, 1), 1e4);   // building phase clip: keep z >= -c
+const planeY = new T.Plane(new T.Vector3(0, 0, 1), 1e4);   // yard phase clip
+const planeCut = new T.Plane(new T.Vector3(0, -1, 0), 1e4); // cutaway: keep y <= c
+const planeHY = new T.Plane(new T.Vector3(0, -1, 0), 1e4); // yard height during build play
+const M = (o) => { const m = new T.MeshStandardMaterial(Object.assign({ roughness: .8, metalness: 0 }, o)); return m; };
+const MB = (o) => { const m = M(o); m.clippingPlanes = [planeB, planeCut]; m.clipShadows = true; return m; };
+const MY = (o) => { const m = M(o); m.clippingPlanes = [planeY, planeHY]; m.clipShadows = true; return m; };
+
+/* ---------- registry ---------- */
+const items = [];            // procedural items: {obj, phase, area, z}
+const targets = {};          // key -> [objects]
+const pickables = [];
+function reg(obj, { phase = 1, area = 'site', key = null, info = null, interior = false, frame = false } = {}) {
+  obj.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (key || info) { o.userData.key = key; o.userData.info = info; pickables.push(o); } } });
+  scene.add(obj);
+  const bb = new T.Box3().setFromObject(obj); const c = bb.getCenter(new T.Vector3());
+  items.push({ obj, phase, area, z: c.z, interior, frame });
+  if (key) (targets[key] = targets[key] || []).push(obj);
+  return obj;
+}
+function box(w, h, d, mat, x, y, z, ry = 0) { const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat); m.position.set(x, y + h / 2, z); m.rotation.y = ry; return m; }
+function cyl(r1, r2, h, mat, x, y, z, seg = 20) { const m = new T.Mesh(new T.CylinderGeometry(r1, r2, h, seg), mat); m.position.set(x, y + h / 2, z); return m; }
+function grp(...ch) { const g = new T.Group(); ch.forEach(c => g.add(c)); return g; }
+
+/* palette (render look) */
+const C = {
+  steel: MB({ color: 0x8c949c, metalness: .5, roughness: .45 }), dark: MB({ color: 0x3c434b, metalness: .3, roughness: .6 }),
+  yellow: MB({ color: 0xf0b323, roughness: .55 }), blue: MB({ color: 0x1d5fd0, roughness: .5 }), orange: MB({ color: 0xe2762a, roughness: .55 }),
+  conc: MB({ color: 0xc9c7c0, map: concT, roughness: .95 }), concD: MB({ color: 0xaeaca5, roughness: .95 }), white: MB({ color: 0xf2f4f5, roughness: .5 }),
+  cream: MB({ color: 0xe9e3d2, roughness: .7 }), green: MB({ color: 0x2f8f6a, roughness: .55 }), rust: MB({ color: 0x8a4b2a, metalness: .4, roughness: .7 }),
+  glassI: MB({ color: 0x9fb7cc, roughness: .2, metalness: .1, transparent: true, opacity: .55 }), red: MB({ color: 0xc8372d, roughness: .5 }),
+};
+const S = { // site / yard materials (not clipped by building plane)
+  white: M({ color: 0xf3f5f6, roughness: .45 }), blue: M({ color: 0x1d5fd0, roughness: .5 }), conc: M({ color: 0xcfcdc6, map: concT, roughness: .95 }),
+  concD: M({ color: 0xb5b3ac, roughness: .95 }), steel: M({ color: 0x8c949c, metalness: .5, roughness: .45 }), dark: M({ color: 0x343a41, roughness: .6 }),
+  yellow: M({ color: 0xf0b323, roughness: .55 }), red: M({ color: 0xc8372d, roughness: .5 }), cream: M({ color: 0xe9e3d2, roughness: .7 }),
+  glass: M({ color: 0x3e5a74, roughness: .15, metalness: .3 }), sand: M({ color: 0xcdb48a, roughness: 1 }), gravel: M({ color: 0x9a968d, roughness: 1 }),
+  coal: M({ color: 0x24272b, roughness: 1 }), wall: M({ color: 0xbdbab3, roughness: .9 }), orange: M({ color: 0xe2762a, roughness: .55 }),
+};
+
+/* ---------- real site: satellite photo (Google Earth, Airbus 2026) georeferenced to the KMZ plot ---------- */
+const GEO = { c: [[-344.36, 3456.11], [-4669.49, -186.09], [-2059.41, -3498.73], [2265.72, 143.47]], n: [-0.6391, 0.7692], e: [-0.7692, -0.6391] };
+const NORTH = new T.Vector3(GEO.n[0], 0, GEO.n[1]), EAST = new T.Vector3(GEO.e[0], 0, GEO.e[1]);
+const GC = GEO.c.reduce((a, b) => [a[0] + b[0] / 4, a[1] + b[1] / 4], [0, 0]);
+{
+  const g = new T.SphereGeometry(16000, 32, 16);
+  const m = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: {}, vertexShader: 'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 p;void main(){float h=clamp(p.y,0.,1.);vec3 top=vec3(.17,.40,.76),hor=vec3(.78,.85,.92);vec3 c=mix(hor,top,pow(h,.5));gl_FragColor=vec4(c,1.);}' });
+  scene.add(new T.Mesh(g, m));
+  // far steppe ground beyond the photo
+  const gr = new T.Mesh(new T.PlaneGeometry(40000, 40000), new T.MeshBasicMaterial({ color: new T.Color(0x75604c).multiplyScalar(1.3), toneMapped: false }));
+  gr.rotation.x = -Math.PI / 2; gr.position.y = -4; scene.add(gr);
+  // the photo itself, as a quad on its four georeferenced corners
+  const pg = new T.BufferGeometry(), c = GEO.c;
+  pg.setAttribute('position', new T.Float32BufferAttribute([c[0][0], -0.12, c[0][1], c[1][0], -0.12, c[1][1], c[2][0], -0.12, c[2][1], c[3][0], -0.12, c[3][1]], 3));
+  pg.setAttribute('uv', new T.Float32BufferAttribute([0, 1, 1, 1, 1, 0, 0, 0], 2)); pg.setIndex([0, 3, 1, 1, 3, 2]); pg.computeVertexNormals();
+  const photoMat = new T.MeshBasicMaterial({ color: new T.Color(1.3, 1.3, 1.3), toneMapped: false, side: T.DoubleSide });
+  const photo = new T.Mesh(pg, photoMat); scene.add(photo);
+  new T.TextureLoader().load('ground.jpg', tx => { tx.encoding = T.sRGBEncoding; tx.anisotropy = ren.capabilities.getMaxAnisotropy(); photoMat.map = tx; photoMat.needsUpdate = true; });
+  // shadow catcher so the plant still throws shadows onto the real ground around the plot
+  const sc = new T.Mesh(new T.PlaneGeometry(900, 900), new T.ShadowMaterial({ opacity: .28 })); sc.rotation.x = -Math.PI / 2; sc.position.y = -0.05; sc.receiveShadow = true; scene.add(sc);
+  // mountains around the Tuul valley, beyond the photo
+  const hg = new T.PlaneGeometry(36000, 36000, 260, 260); hg.rotateX(-Math.PI / 2);
+  const p = hg.attributes.position, col = [];
+  const hsh = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); };
+  const vnoise = (x, z) => { const i = Math.floor(x), j = Math.floor(z), fx = x - i, fz = z - j, u = fx * fx * (3 - 2 * fx), w = fz * fz * (3 - 2 * fz); return T.MathUtils.lerp(T.MathUtils.lerp(hsh(i, j), hsh(i + 1, j), u), T.MathUtils.lerp(hsh(i, j + 1), hsh(i + 1, j + 1), u), w); };
+  const fbm = (x, z) => { let a = 0, f = 1 / 1700, amp = 1, n = 0; for (let o = 0; o < 6; o++) { a += amp * (1 - Math.abs(vnoise(x * f, z * f) * 2 - 1)); n += amp; amp *= .5; f *= 2.1; } return a / n; };
+  const SE = NORTH.clone().negate().add(EAST).normalize(), bog = [SE.x * 12500, SE.z * 12500];
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x - GC[0], z - GC[1]);
+    const ring = T.MathUtils.smoothstep(r, 4200, 9000), f = fbm(x, z);
+    const db = Math.hypot(x - bog[0], z - bog[1]), massif = Math.exp(-(db * db) / (2 * 4200 * 4200));
+    let h = ring * (40 + 620 * f * f * f) + massif * 1050 * (.35 + .65 * f * f); h *= T.MathUtils.smoothstep(r, 3900, 5200);
+    p.setY(i, h - 1.5);
+    const t = Math.min(1, h / 900), q = T.MathUtils.smoothstep(r, 9000, 20000) * .45, v = (f - .5) * .12;
+    const sr = 1.14 * (.45 + v - .16 * t) * (1 - q) + .66 * q, sg = 1.14 * (.38 + v - .08 * t) * (1 - q) + .72 * q, sb = 1.14 * (.29 + v * .6 - .03 * t) * (1 - q) + .82 * q;
+    col.push(sr ** 2.2, sg ** 2.2, sb ** 2.2);
+  }
+  hg.setAttribute('color', new T.Float32BufferAttribute(col, 3)); hg.computeVertexNormals();
+  scene.add(new T.Mesh(hg, M({ vertexColors: true, roughness: 1, flatShading: false })));
+  // clouds
+  for (let i = 0; i < 30; i++) { const s = new T.Sprite(new T.SpriteMaterial({ map: cloudT, transparent: true, opacity: .85, depthWrite: false, fog: false })); const a = rnd() * 6.28, r = 3000 + rnd() * 8000; s.position.set(Math.cos(a) * r, 1400 + rnd() * 1400, Math.sin(a) * r); const sc2 = 1400 + rnd() * 1600; s.scale.set(sc2, sc2 / 2, 1); scene.add(s); }
+}
+
+placeSun();
+/* ---------- trees (instanced) ---------- */
+const treePts = [];
+function treeRow(a, b, step, off = 0) { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.floor(d / step); for (let i = 0; i <= n; i++) { const t = i / Math.max(1, n); treePts.push([a[0] + (b[0] - a[0]) * t + (rnd() - .5) * off, a[1] + (b[1] - a[1]) * t + (rnd() - .5) * off]); } }
+function buildTrees() {
+  const n = treePts.length;
+  const trunk = new T.InstancedMesh(new T.CylinderGeometry(.18, .28, 1, 6).translate(0, .5, 0), M({ color: 0x5a4632 }), n);
+  const crown = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), M({ color: 0xffffff, roughness: .95, flatShading: true }), n);
+  const o = new T.Object3D(), c = new T.Color();
+  treePts.forEach(([x, z], i) => {
+    const h = 5 + rnd() * 4, r = 1.8 + rnd() * 1.4;
+    o.position.set(x, 0, z); o.scale.set(1, h * .55, 1); o.rotation.set(0, 0, 0); o.updateMatrix(); trunk.setMatrixAt(i, o.matrix);
+    o.position.set(x, h * .55 + r * .9, z); o.scale.set(r, r * 1.35, r); o.rotation.y = rnd() * 6; o.updateMatrix(); crown.setMatrixAt(i, o.matrix);
+    c.setHSL(.22 + rnd() * .07, .38 + rnd() * .18, .2 + rnd() * .08); crown.setColorAt(i, c);
+  });
+  [trunk, crown].forEach(m => { m.castShadow = true; m.receiveShadow = true; scene.add(m); });
+}
+
+/* ---------- zones (from the zoning drawing) ---------- */
+const ZONES = [
+  { id: 'ws1', en: 'Steel-structure hall · 5,040 m²', mn: '1-р цех · Ган бүтэцтэй цех (I шат) · 钢结构厂房', ph: 1, c: '#4fb0e6', r: R(340, 225, 1095, 315), h: 15, d: 'Phase I hall, built M0–M8. Two 120 m pre-tensioned long-line double-T beds (roof slabs for large-span factories) and the PC floor-casting line: production platforms with travelling distributor, intelligent steam-curing covers, rebar and mould storage. Overhead cranes QD-16t. 54 production staff per shift.', eq: ['dt', 'pour', 'cranesP1', 'moldStore'] },
+  { id: 'pc', en: 'PC hall · 18,905.60 m²', mn: 'PC цех (II шат) · PC厂房 二期', ph: 2, c: '#f2cf3c', r: R(340, 318, 1095, 612), h: 15, d: 'Phase II precast hall; equipment moves in M18–M21. Adds the 400 mm EHC hollow-core extrusion line (extruder, cutting saw, vacuum lifter, 15 staff). Workshop 2: hollow-core beds. Workshop 3: rebar binding and processing, PC / double-T lines, 23 casting stations. Workshop 4: material processing, 6-tier curing chambers, demoulding area. 9 overhead cranes QD-16t, 26.5 m span.', eq: ['hc', 'rebar', 'pcCure', 'demold', 'cranesP2', 'crane10', 'lab'] },
+  { id: 'aux', en: 'Mixing plant & auxiliary building', mn: 'Зуурмагийн станц · Туслах барилга', ph: 1, c: '#8b95a1', r: R(1095, 225, 1190, 555), h: 20, d: 'Concrete mixing plants (model 75 in Phase I, model 120 in Phase II) with batching scales, auxiliary building with heat-exchange, electrical and fire-protection rooms.', eq: ['mix75', 'mix120'] },
+  { id: 'heat', en: 'Heat source plant', mn: 'Уурын зуухны байр', ph: 1, c: '#b4553c', r: R(1150, 318, 1235, 430), h: 12, d: 'Two chain-grate coal steam boilers (4 t/h, 1.25 MPa) with coal pit, bucket elevator, ash handling, bag filter, dual-alkali desulphurisation tower and 35 m steel chimney. Supplies steam for all curing.', eq: ['boiler', 'coal', 'flue'] },
+  { id: 'raw', en: 'Raw material zone', mn: 'Түүхий эдийн бүс · Материалын сав', ph: 1, c: '#c9a66b', r: R(1195, 205, 1300, 300), h: 6, d: 'Aggregate and sand bays feeding the batching plant. Material arrives through the main production gate.', eq: ['loader'] },
+  { id: 'yard1', en: 'Storage yard I · 5,670 m²', mn: 'Агуулах талбай (I шат) · 堆场 一期', ph: 1, c: '#8f98d8', r: R(345, 685, 1230, 790), h: 1, d: 'Phase I finished-element yard. Overhead cranes run on steel crane beams carried by precast concrete columns (open-air runway, as in the facade intent). Double-T slabs and PC elements are stacked here and loaded onto 13 m low flatbed trailers.', eq: ['gantry16', 'forklift', 'trailer'] },
+  { id: 'yard2', en: 'Storage yard II · 19,170 m²', mn: 'Агуулах талбай (II шат) · 堆场 二期', ph: 2, c: '#7fcf8e', r: R(475, 790, 1230, 1085), h: 1, d: 'Phase II storage yard: 19,170 m² in the plan area table, while the drawing labels 24,840.54 m². Overhead cranes QD-16t and QD-50t, 26.5 m span, on the precast-column runway for stacking and truck loading. A 25 t truck crane covers maintenance lifts.', eq: ['gantry50', 'truckCrane'] },
+  { id: 'living', en: 'Office & living · 3,831 m²', mn: 'Амьдрах бүс (II шат) · 办公生活区', ph: 2, c: '#f08fcf', r: R(318, 890, 380, 1100), h: 1, d: 'Office and living building, 3,831 m² over 3 floors (plan table): canteen, offices, dormitory. The drawing notes 1F canteen, 2F office, 3F–4F dormitory. Own main gate and 2nd gate on the west side.', eq: [] },
+];
+const zoneAt = (x, z) => { for (const zn of ZONES) { const r = zn.r; if (x >= r.x1 && x <= r.x2 && z >= r.z1 && z <= r.z2) return zn; } return null; };
+
+/* ---------- equipment targets ---------- */
+const KEYS = {
+  dt: 'Double-T long-line beds', hc: 'EHC hollow-core line (Phase II)', pour: 'PC casting stations', pcCure: 'Curing chambers & steam covers', rebar: 'Rebar processing area', moldStore: 'Mould & rebar storage',
+  demold: 'Demoulding area & panel pallets', crane10: 'Overhead crane QD-10t', lab: 'Laboratory & offices', cranesP1: 'Overhead cranes QD-16t (Phase I)', mix75: 'Mixing plant (model 75 / HZS90)', forklift: 'Forklifts 12 t',
+  loader: 'Wheel loader 3 m³', cranesP2: 'Overhead cranes QD-16t (Phase II)', mix120: 'Mixing plant model 120', gantry16: 'Yard overhead cranes QD-16t', gantry50: 'Yard overhead cranes QD-50t', truckCrane: 'Truck crane 25 t',
+  trailer: 'Heavy flatbed trailers', boiler: 'Steam boilers & boiler house', coal: 'Coal & ash handling', flue: 'Flue-gas treatment & chimney',
+};
+const ITEMKEY = n => n <= 5 ? 'dt' : n <= 8 ? 'pour' : n == 9 ? 'pcCure' : n <= 12 ? 'rebar' : n == 13 ? 'moldStore' : n == 14 ? 'demold' : n == 15 ? 'crane10' : n == 16 ? 'lab' : n <= 27 ? 'hc' : ({ 28: 'cranesP1', 29: 'mix75', 30: 'forklift', 31: 'loader', 32: 'cranesP2', 33: 'mix120', 34: 'gantry16', 35: 'gantry50', 36: 'truckCrane', 37: 'trailer' })[n] || (n <= 41 ? 'boiler' : n <= 45 ? 'coal' : n <= 48 ? 'flue' : 'boiler');
+const keyItems = k => EQ.filter(e => ITEMKEY(e[0]) === k);
+
+/* ---------- procedural equipment ---------- */
+const dtShape = (() => { const s = new T.Shape(); s.moveTo(-1.2, 0); s.lineTo(1.2, 0); s.lineTo(1.2, -.1); s.lineTo(.7, -.1); s.lineTo(.65, -.7); s.lineTo(.5, -.7); s.lineTo(.45, -.1); s.lineTo(-.45, -.1); s.lineTo(-.5, -.7); s.lineTo(-.65, -.7); s.lineTo(-.7, -.1); s.lineTo(-1.2, -.1); s.lineTo(-1.2, 0); return s; })();
+function dtSlab(len, mat) { const g = new T.ExtrudeGeometry(dtShape, { depth: len, bevelEnabled: false }); g.translate(0, .7, -len / 2); const m = new T.Mesh(g, mat); return m; }
+function bedX(x1, x2, z, w, mat) { return box(x2 - x1, .55, w, mat, (x1 + x2) / 2, 0, z); }
+function bridgeCrane(xc, z1, z2, mat, y = 9.2) { const s = z2 - z1, zc = (z1 + z2) / 2; return grp(box(1.1, 1.4, s, mat, xc, y, zc), box(1.1, 1.4, s, mat, xc + 2.2, y, zc), box(4, .9, 1.2, C.dark, xc + 1.1, y - .2, z1 + .6), box(4, .9, 1.2, C.dark, xc + 1.1, y - .2, z2 - .6), box(2.6, 1.3, 2.4, C.blue, xc + 1.1, y + 1.4, zc + s * .15), cyl(.04, .04, 5, C.dark, xc + 1.1, y - 4.6, zc + s * .15, 4)); }
+function rail(z, mat) { return box(X(1095) - X(340) < 0 ? X(340) - X(1095) : 1, .6, .5, mat, (X(340) + X(1095)) / 2, 8.6, z); }
+function silo(x, z, h, mat, legs = 6) { return grp(cyl(1.7, 1.7, h, mat, x, legs + 2, z, 24), cyl(1.7, .3, 2, mat, x, legs, z, 24).rotateX(Math.PI).translateY(-legs * 2 - 2), ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => box(.25, legs + 1, .25, S.steel, x + a * 1.2, 0, z + b * 1.2))); }
+
+function buildEquipment() {
+  /* --- structure inside the hall: columns + runway beams --- */
+  const colLines = [225, 316, 422, 566, 612].map(Z);
+  colLines.forEach((z, i) => {
+    const phase = i <= 1 ? 1 : 2;
+    const g = new T.Group();
+    for (let px = 340; px <= 1095; px += 26) g.add(box(.5, 12.6, .5, C.dark, X(px), 0, z + (i == 0 ? -.4 : i == 4 ? .4 : 0)));
+    g.add(box(X(340) - X(1095), .7, .5, C.steel, (X(340) + X(1095)) / 2, 8.4, z + (i == 0 ? -.8 : 0)));
+    reg(g, { phase, area: 'bld', interior: true, frame: true });
+  });
+  /* --- PHASE I · workshop 1 --- */
+  // mould & rebar storage racks
+  { const r = R(378, 232, 455, 262), g = new T.Group(); for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) g.add(box(3.2, 1 + ((i + j) % 3) * .6, 2.2, (i + j) % 2 ? C.steel : C.rust, r.x2 - 2 - i * 4.4, 0, r.z1 + 1.6 + j * 2.8)); reg(g, { phase: 1, area: 'bld', key: 'moldStore', interior: true }); }
+  // double-T beds (2 × long line) with slabs, distributor, curing covers, tensioning ends
+  { const g = new T.Group(); [240, 257].forEach((py, k) => {
+      const z = Z(py), x1 = X(780), x2 = X(470);
+      g.add(bedX(x1, x2, z, 3, C.steel));
+      for (let s = 0; s < 4; s++) { const sl = dtSlab(16, C.conc); sl.rotation.y = Math.PI / 2; sl.position.set(x1 + 10 + s * 18, .55, z); g.add(sl); }
+      const cov = new T.Mesh(new T.CylinderGeometry(2.2, 2.2, 22, 18, 1, true, 0, Math.PI), C.orange); cov.rotation.z = Math.PI / 2; cov.rotation.y = 0; cov.position.set(x2 - 18, .5, z); cov.rotateX(Math.PI / 2); g.add(cov);
+      g.add(box(3.4, 2.6, 4, C.yellow, x1 + 40 + k * 18, .55, z));
+      g.add(box(1.2, 1.6, 3.6, C.red, x1 - .6, 0, z), box(1.2, 1.6, 3.6, C.red, x2 + .6, 0, z));
+    }); reg(g, { phase: 1, area: 'bld', key: 'dt', interior: true }); }
+  // PC floor-line platforms + transport aisle (Phase I has no hollow-core; EHC starts in Phase II)
+  { const g = new T.Group(), z = Z(299); for (let i = 0; i < 12; i++) { const x = X(400 + i * 32); g.add(box(8, .35, 3.6, C.steel, x, 0, z), box(7, .25, 3, C.concD, x, .35, z)); if (i % 3 == 0) g.add(box(7.2, 1.1, 3.2, C.orange, x, .35, z)); } reg(g, { phase: 1, area: 'bld', key: 'pour', interior: true }); }
+  // 17 casting stations (PC platforms) in workshop 1
+  { const g = new T.Group(), r = R(785, 229, 1030, 268), n = 17, w = r.w / n;
+    for (let i = 0; i < n; i++) { const x = r.x2 - w * (i + .5); g.add(box(w - .7, .35, r.d - 1, C.steel, x, 0, r.z), box(w - 1.6, .25, r.d - 3, C.concD, x, .35, r.z)); if (i % 3 == 1) g.add(box(w - 1.4, 1.1, r.d - 2, C.orange, x, .35, r.z)); }
+    g.add(box(3, 2, 3.2, C.yellow, r.x2 - w * 6, .4, r.z1 + 2.2)); reg(g, { phase: 1, area: 'bld', key: 'pour', interior: true }); }
+  // 6-tier curing chambers (4) in workshop 1
+  { const g = new T.Group(), r = R(855, 295, 1030, 311), n = 4, w = r.w / n; for (let i = 0; i < n; i++) g.add(box(w - .8, 5.4, r.d, C.cream, r.x2 - w * (i + .5), 0, r.z), box(w - 3, 4, .1, C.steel, r.x2 - w * (i + .5), .4, r.z1 - .05)); reg(g, { phase: 1, area: 'bld', key: 'pcCure', interior: true }); }
+  // overhead cranes Phase I (3 × QD-16t)
+  { const g = new T.Group(); [560, 760, 960].forEach(px => g.add(bridgeCrane(X(px), Z(314), Z(227), C.yellow))); reg(g, { phase: 1, area: 'bld', key: 'cranesP1', interior: true }); }
+  // offices / lab at the west end (1F warehouse, 2F office; 1F lab, 2F meeting)
+  { const g = new T.Group(); [[232, 262], [262, 296], [340, 410], [455, 545]].forEach(([a, b], i) => { const r = R(340, a, 376, b); g.add(box(r.w - .6, 7, r.d - .6, C.cream, r.x, 0, r.z), box(r.w - .4, .3, r.d - .4, C.dark, r.x, 7, r.z)); }); reg(g, { phase: 1, area: 'bld', key: 'lab', interior: true }); }
+
+  /* --- PHASE II · workshops 2–4 --- */
+  // 8 hollow-core lines + extruders, saw, shuttle cart
+  { const g = new T.Group(), x1 = X(1025), x2 = X(460);
+    for (let i = 0; i < 8; i++) { const z = Z(352 + i * 8); g.add(bedX(x1, x2, z, 1.6, C.steel)); if (i % 2 == 0) g.add(box((x2 - x1) * (.45 + .1 * (i % 3)), .4, 1.2, C.conc, x1 + (x2 - x1) * .3, .55, z)); }
+    g.add(box(4, 2.2, 2.2, C.green, X(700), .55, Z(360)), box(2.2, 1.6, 2, C.yellow, X(700), 2.75, Z(360)), box(4, 2.2, 2.2, C.green, X(820), .55, Z(392)), box(2.2, 1.6, 2, C.yellow, X(820), 2.75, Z(392)));
+    g.add(box(3, 3, 3.2, C.yellow, X(560), .55, Z(376)), box(3, 1.6, 3.4, C.blue, X(950), .55, Z(368)));
+    g.add(box(3, 3.5, 6, C.dark, X(470), 0, Z(330)), box(3, 2.4, 2.4, C.blue, X(480), 0, Z(414)));
+    reg(g, { phase: 2, area: 'bld', key: 'hc', interior: true }); }
+  // rebar binding zone (cages) + processing machines
+  { const g = new T.Group(), r = R(392, 449, 603, 511); const em = new T.LineBasicMaterial({ color: 0x7a3f22 }); em.clippingPlanes = [planeB, planeCut];
+    for (let i = 0; i < 7; i++) for (let j = 0; j < 3; j++) { const e = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(6, 1.2, 2.4, 6, 1, 2)), em); e.position.set(r.x2 - 5 - i * 8.6, .6, r.z1 + 3 + j * 5.5); g.add(e); g.add(box(6.6, .3, 3, C.steel, r.x2 - 5 - i * 8.6, 0, r.z1 + 3 + j * 5.5)); }
+    reg(g, { phase: 2, area: 'bld', key: 'rebar', interior: true });
+    const p = R(392, 518, 603, 557), h = new T.Group();
+    for (let i = 0; i < 8; i++) { const x = p.x2 - 6 - i * 7.6; h.add(box(2.4, 1.3, 2, i < 3 ? C.blue : i < 7 ? C.green : C.orange, x, 0, p.z + 2)); for (let b = 0; b < 6; b++) h.add(box(9, .12, .12, C.rust, x, .2 + (b % 3) * .15, p.z - 2 - (b >> 1) * .25)); }
+    reg(h, { phase: 2, area: 'bld', key: 'rebar', interior: true }); }
+  // PC / double-T lines in workshop 3
+  { const g = new T.Group(), x1 = X(1022), x2 = X(722); for (let i = 0; i < 8; i++) { const z = Z(454 + i * 7.5); g.add(bedX(x1, x2, z, 2.6, C.steel)); if (i % 3 != 2) { const sl = dtSlab(24, C.conc); sl.rotation.y = Math.PI / 2; sl.position.set(x1 + 16 + (i % 2) * 30, .55, z); g.add(sl); } }
+    g.add(box(3.4, 2.6, 4, C.yellow, X(900), .55, Z(470))); reg(g, { phase: 2, area: 'bld', key: 'dt', interior: true }); }
+  // 23 casting stations workshop 3
+  { const g = new T.Group(), r = R(650, 516, 1060, 557), n = 23, w = r.w / n;
+    for (let i = 0; i < n; i++) { const x = r.x2 - w * (i + .5); g.add(box(w - .8, .35, r.d - 1, C.steel, x, 0, r.z), box(w - 1.8, .25, r.d - 3, C.concD, x, .35, r.z)); if (i % 4 == 0) g.add(box(w - 1.4, 1.1, r.d - 2, C.orange, x, .35, r.z)); }
+    g.add(box(3, 2, 3.2, C.yellow, X(800), .4, r.z2 - 1.5), box(2.4, 2.4, 2.4, C.steel, X(880), .4, r.z2 - 1.5)); reg(g, { phase: 2, area: 'bld', key: 'pour', interior: true }); }
+  // material processing, curing (6), demoulding & pallets in workshop 4
+  { const r = R(392, 575, 605, 608), g = new T.Group(); for (let i = 0; i < 6; i++) g.add(box(6, 1.4 + (i % 3) * .5, 4, i % 2 ? C.steel : C.concD, r.x2 - 6 - i * 10, 0, r.z)); reg(g, { phase: 2, area: 'bld', interior: true }); }
+  { const g = new T.Group(), r = R(620, 586, 890, 603), n = 6, w = r.w / n; for (let i = 0; i < n; i++) g.add(box(w - .8, 5.4, r.d, C.cream, r.x2 - w * (i + .5), 0, r.z), box(w - 3, 4, .1, C.steel, r.x2 - w * (i + .5), .4, r.z2 + .05)); reg(g, { phase: 2, area: 'bld', key: 'pcCure', interior: true }); }
+  { const g = new T.Group(), r = R(940, 575, 1090, 608); for (let i = 0; i < 9; i++) { const x = r.x2 - 3 - i * 4.8; g.add(box(3.6, .3, 6, C.steel, x, 0, r.z), box(.25, 3.2, 5.4, C.conc, x - .6, .3, r.z), box(.25, 3.2, 5.4, C.conc, x + .6, .3, r.z), box(.4, 3.6, .4, C.dark, x, .3, r.z)); } reg(g, { phase: 2, area: 'bld', key: 'demold', interior: true }); }
+  // overhead cranes Phase II (9 × QD-16t) + 1 × QD-10t
+  { const g = new T.Group(); [[320, 420], [425, 564], [568, 610]].forEach(([a, b]) => [520, 740, 960].forEach(px => g.add(bridgeCrane(X(px), Z(b - 2), Z(a + 2), C.yellow)))); reg(g, { phase: 2, area: 'bld', key: 'cranesP2', interior: true }); }
+  reg(grp(bridgeCrane(X(640), Z(562), Z(427), C.orange)), { phase: 2, area: 'bld', key: 'crane10', interior: true });
+
+  /* --- outside: mixing plants, heat source, raw material --- */
+  const mixPlant = (px, py, ph, key) => { const x = X(px), z = Z(py), g = new T.Group();
+    for (let i = 0; i < 3; i++) g.add(silo(x - 6 - i * 4.2, z + 5, 11, S.white));
+    g.add(box(7, 16, 7, S.white, x - 2, 0, z - 3), box(7.4, 1.2, 7.4, S.blue, x - 2, 16, z - 3), box(4, 4, 7, S.steel, x - 2, 0, z - 3 - 6.5));
+    const cv = box(1.6, 1.4, 26, S.steel, x - 2, 9, z - 15); cv.rotation.x = -.55; g.add(cv);
+    for (let i = 0; i < 3; i++) g.add(box(4, 3, 4, S.steel, x - 2 + (i - 1) * 4.6, 0, z - 26));
+    reg(g, { phase: ph, area: 'site', key }); };
+  mixPlant(1120, 268, 1, 'mix75'); mixPlant(1120, 500, 2, 'mix120');
+  { // boiler house + chimney + bag filter + desulph tower
+    const r = R(1150, 325, 1205, 395), g = new T.Group(); g.add(box(r.w, 10, r.d, S.cream, r.x, 0, r.z), box(r.w + .6, .6, r.d + .6, S.blue, r.x, 10, r.z));
+    for (let i = 0; i < 4; i++) g.add(box(.2, 3, 3, S.glass, r.x2 + .1, 4, r.z1 + 3 + i * 4.4));
+    reg(g, { phase: 1, area: 'site', key: 'boiler' });
+    const f = new T.Group(), cx = X(1222), cz = Z(352);
+    f.add(cyl(.9, 1.3, 35, S.steel, cx, 0, cz, 18), cyl(1.4, 1.4, .8, S.dark, cx, 35, cz, 18));
+    f.add(box(5, 6, 4, S.steel, cx + 1, 0, cz - 8), ...[0, 1, 2].map(i => box(1.4, 2, 1.4, S.dark, cx - .5 + i * 1.6 - 1.6, 0, cz - 8)));
+    f.add(cyl(2.2, 2.2, 15, S.white, cx, 0, cz + 7, 22), cyl(2.3, .4, 1.2, S.white, cx, 15, cz + 7, 22));
+    reg(f, { phase: 1, area: 'site', key: 'flue' });
+    const k = new T.Group(), kx = X(1175), kz = Z(412); k.add(box(10, 1, 8, S.concD, kx, 0, kz), box(9, .3, 7, S.coal, kx, 1, kz), box(2, 16, 2, S.steel, kx - 6, 0, kz + 3));
+    const gal = box(1.8, 1.8, 14, S.white, kx - 6, 11, kz + 9); gal.rotation.x = .5; k.add(gal);
+    reg(k, { phase: 1, area: 'site', key: 'coal' });
+  }
+  { // raw material bays with piles
+    const g = new T.Group(), r = R(1190, 210, 1290, 290);
+    for (let i = 0; i < 4; i++) { const x = r.x2 - 4 - i * 7.2; g.add(box(.5, 3, r.d, S.wall, x + 3.4, 0, r.z)); const p = new T.Mesh(new T.ConeGeometry(4.2, 4.5, 14), i % 2 ? S.sand : S.gravel); p.position.set(x, 2.2, r.z + 2); g.add(p); }
+    g.add(box(.5, 3, r.d, S.wall, r.x2 - 4 - 4 * 7.2 + 3.4, 0, r.z)); reg(g, { phase: 1, area: 'site' });
+  }
+  // guard house
+  reg(grp(box(5, 3.2, 4, S.cream, X(1232), 0, Z(178)), box(5.6, .4, 4.6, S.blue, X(1232), 3.2, Z(178))), { phase: 1, area: 'site' });
+  // waste & water treatment tanks
+  { const g = new T.Group(); [[1240, 315], [1260, 330], [1240, 345]].forEach(([a, b]) => g.add(cyl(3, 3, 3.5, S.concD, X(a), 0, Z(b), 24))); reg(g, { phase: 1, area: 'site' }); }
+}
+
+/* ---------- vehicles & yard stock ---------- */
+function truck(x, z, ry, load) {
+  const g = new T.Group();
+  g.add(box(2.5, 3, 2.4, S.white, 0, .9, 0), box(2.3, 1, .1, S.glass, 0, 2.6, 1.21), box(2.5, .6, 15, S.dark, 0, .5, -8.6), box(2.5, .25, 13, S.red, 0, 1.1, -9.6));
+  for (const zz of [-.4, -5, -12, -14]) for (const s of [-1, 1]) { const w = new T.Mesh(new T.CylinderGeometry(.5, .5, .4, 12), S.dark); w.rotation.z = Math.PI / 2; w.position.set(s * 1.15, .5, zz); g.add(w); }
+  if (load === 'dt') for (let i = 0; i < 2; i++) { const s = dtSlab(12, S.conc); s.position.set(0, 1.35 + i * .72, -9.6); g.add(s); }
+  if (load === 'hc') for (let i = 0; i < 3; i++) g.add(box(2.4, .38, 12, S.conc, 0, 1.35 + i * .4, -9.6));
+  g.position.set(x, 0, z); g.rotation.y = ry; return g;
+}
+function forklift(x, z, ry) { const g = new T.Group(); g.add(box(2.2, 1.8, 4, S.yellow, 0, .3, 0), box(1.8, 1.5, 1.6, S.glass, 0, 2.1, -.4), box(1.6, 4, .3, S.dark, 0, 0, 2.2), box(.3, .15, 2, S.steel, -.5, .3, 3.2), box(.3, .15, 2, S.steel, .5, .3, 3.2)); g.position.set(x, 0, z); g.rotation.y = ry; return g; }
+function loader(x, z, ry) { const g = new T.Group(); g.add(box(2.6, 2, 6, S.yellow, 0, .7, 0), box(2.2, 1.8, 2, S.glass, 0, 2.7, -.5), box(3.2, 1.4, 1.6, S.dark, 0, .3, 4)); g.position.set(x, 0, z); g.rotation.y = ry; return g; }
+function truckCrane(x, z, ry) { const g = new T.Group(); g.add(box(2.6, 1.4, 11, S.dark, 0, .6, 0), box(2.5, 2.6, 2.4, S.yellow, 0, 1, 4.4), box(2.4, 1.6, 3.5, S.yellow, 0, 2, -1.5)); const b = box(.9, .9, 16, S.yellow, 0, 3.8, 4.5); b.rotation.x = -.5; g.add(b); g.position.set(x, 0, z); g.rotation.y = ry; return g; }
+
+/* ---------- restyle GLB ---------- */
+function boxUV(mesh, s = 1, flatTop = false) {
+  const g = mesh.geometry = mesh.geometry.clone(); if (!g.attributes.normal) g.computeVertexNormals();
+  const p = g.attributes.position, n = g.attributes.normal, uv = new Float32Array(p.count * 2), v = new T.Vector3(), w = new T.Vector3(), m = mesh.matrixWorld, nm = new T.Matrix3().getNormalMatrix(m);
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m); w.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); const ax = Math.abs(w.x), ay = Math.abs(w.y), az = Math.abs(w.z); let a, b; if (ay >= ax && ay >= az) { if (flatTop) { a = .02 / s; b = .97 / s; } else { a = v.x; b = v.z; } } else if (ax >= az) { a = v.z; b = v.y; } else { a = v.x; b = v.y; } uv[i * 2] = a * s; uv[i * 2 + 1] = b * s; }
+  g.setAttribute('uv', new T.BufferAttribute(uv, 2));
+}
+const glbMeshes = { bld: [], yard: [], living: [], site: [] };
+const mcache = {};
+function role(mesh) {
+  const bb = new T.Box3().setFromObject(mesh), c = bb.getCenter(new T.Vector3()), name = mesh.material.name || '';
+  const sz = bb.getSize(new T.Vector3()), small = sz.x < 240 && sz.z < 120;
+  const inB = c.x > -114 && c.x < 113 && c.z > 2 && c.z < 113 && small && (bb.max.y > .7 || name.startsWith('M02'));
+  const inY = c.z < -8 && c.z > -135 && c.x < 92 && (bb.max.y > .7 || name.startsWith('M02')) && !name.startsWith('M04') && sz.x < 240;
+  const inL = c.x > 90 && c.z < -60 && bb.max.y > .7;
+  const area = inB ? 'bld' : inY ? 'yard' : inL ? 'living' : 'site';
+  let r;
+  if (name.startsWith('F04')) r = 'grassOut'; else if (name.startsWith('F06')) r = 'grassIn'; else if (name.startsWith('B01')) r = 'paveL';
+  else if (name.startsWith('M04')) r = inB ? (bb.min.y > 11 ? 'roof' : 'clad') : inL ? 'stone' : bb.max.y < .6 ? 'asphalt' : 'stone2';
+  else if (name.startsWith('M07')) r = inB ? (bb.max.y > 15 ? 'tower' : 'trim') : 'trim';
+  else if (name.startsWith('C08')) r = 'clad';
+  else if (name.includes('Glass')) r = 'glass';
+  else if (name.startsWith('M02')) r = 'kerb';
+  else if (name.startsWith('C03')) r = bb.max.y > 10.5 ? 'gantry' : bb.max.y > 8 && bb.min.y > -1 ? 'gantryLeg' : 'runway';
+  else if (name.includes('DarkBlue')) r = 'hoist'; else if (name.includes('0056')) r = 'yellowY';
+  else if (name.includes('H19')) r = 'teal'; else r = 'keep';
+  return { area, r, bb };
+}
+const ROLE = {
+  grassOut: () => M({ color: 0x86a062, map: grassT, roughness: 1, visible: false }), grassIn: () => M({ color: 0xa5c46e, map: grass2T, roughness: 1 }), paveL: () => M({ color: 0xd9d7d0, roughness: .95 }),
+  clad: () => M({ color: 0xffffff, map: cladT, roughness: .55, metalness: .35 }), roof: () => M({ color: 0xffffff, map: roofT, roughness: .5, metalness: .4 }),
+  stone: () => M({ color: 0xffffff, map: stoneT, roughness: .85 }), stone2: () => M({ color: 0xd7d3ca, roughness: .9 }), asphalt: () => M({ color: 0xaeb0b2, map: asphT, roughness: .95 }),
+  tower: () => M({ color: 0x5d646c, map: cladT, roughness: .6, metalness: .3 }), trim: () => M({ color: 0x3d434a, roughness: .6, metalness: .3 }),
+  glass: () => M({ color: 0x27435f, roughness: .08, metalness: .6, transparent: true, opacity: .88 }), kerb: () => M({ color: 0xe8e8e4, roughness: .9 }),
+  gantry: () => M({ color: 0xf4f6f7, roughness: .4, metalness: .1 }), gantryLeg: () => M({ color: 0xf0f2f3, roughness: .45 }), runway: () => M({ color: 0xcac8c1, map: concT, roughness: .95 }),
+  hoist: () => M({ color: 0x1d5fd0, roughness: .45, metalness: .2 }), yellowY: () => M({ color: 0xf0b323, roughness: .5 }), teal: () => M({ color: 0x4d5b66, roughness: .5, metalness: .4 }),
+};
+function restyle(root) {
+  root.updateMatrixWorld(true);
+  const list = []; root.traverse(o => { if (o.isMesh) list.push(o); });
+  for (const m of list) {
+    const { area, r, bb } = role(m);
+    m.castShadow = !['grassOut', 'grassIn', 'asphalt', 'paveL', 'kerb'].includes(r); m.receiveShadow = true;
+    m.userData.area = area; m.userData.r = r; m.userData.bb = bb;
+    if (['clad', 'roof', 'stone', 'tower', 'asphalt', 'runway'].includes(r)) boxUV(m, r === 'stone' ? 1 / 13.6 : r === 'asphalt' || r === 'runway' ? 1 / 12 : 1 / 1.2, r === 'stone');
+    if (r === 'keep') { const mm = m.material.clone(); mm.side = T.DoubleSide; m.material = mm; }
+    else { const k = r + ':' + area; m.material = mcache[k] || (mcache[k] = ROLE[r]()); m.material.side = T.DoubleSide; }
+    if (area === 'bld') { m.material = m.material.clone(); m.material.clippingPlanes = [planeB, planeCut]; m.material.clipShadows = true; }
+    if (area === 'yard') { if (!m.material.clippingPlanes) { m.material = m.material.clone(); m.material.clippingPlanes = [planeY, planeHY]; m.material.clipShadows = true; } }
+    glbMeshes[area].push(m);
+    if (area === 'yard' && (r === 'gantry' || r === 'hoist' || r === 'gantryLeg')) { m.userData.key = bb.getCenter(new T.Vector3()).x > -30 ? 'gantry50' : 'gantry16'; }
+    pickables.push(m);
+  }
+  return list;
+}
+
+/* ---------- facade dressing: logos, doors, roof vents ---------- */
+function dressBuilding() {
+  const B = { x1: -112, x2: 110, z1: 3.6, z2: 110.4 };
+  const lt = logoTex(false), lm = new T.MeshBasicMaterial({ map: lt, toneMapped: false }); lm.clippingPlanes = [planeB, planeCut];
+  const lg = new T.Mesh(new T.PlaneGeometry(34, 6.4), lm); lg.position.set(55, 9.6, B.z1 - .25); lg.rotation.y = Math.PI; scene.add(lg);
+  const lg2 = new T.Mesh(new T.PlaneGeometry(34, 6.4), lm); lg2.position.set(-55, 9.6, B.z2 + .25); scene.add(lg2);
+  const lg3 = new T.Mesh(new T.PlaneGeometry(26, 4.9), lm); lg3.position.set(B.x2 + .25, 9.8, 60); lg3.rotation.y = Math.PI / 2; scene.add(lg3);
+  // orange-framed roller doors on yard facade and the east end
+  const g = new T.Group();
+  [-90, -50, -10, 30, 70].forEach(x => g.add(box(7.4, .6, .5, C.orange, x, 6.6, B.z1 - .3), box(.6, 7.2, .5, C.orange, x - 3.4, 0, B.z1 - .3), box(.6, 7.2, .5, C.orange, x + 3.4, 0, B.z1 - .3), box(6.2, 6.6, .2, C.white, x, 0, B.z1 - .15)));
+  [20, 50, 80].forEach(z => g.add(box(.5, .6, 7.4, C.orange, B.x2 + .3, 6.6, z), box(.5, 7.2, .6, C.orange, B.x2 + .3, 0, z - 3.4), box(.5, 7.2, .6, C.orange, B.x2 + .3, 0, z + 3.4), box(.2, 6.6, 6.2, C.white, B.x2 + .15, 0, z)));
+  reg(g, { phase: 1, area: 'bld' });
+  // roof ventilators (white), as in the render
+  const vg = new T.BoxGeometry(7, 1.1, 1.8), vm = M({ color: 0xf0f2f4, roughness: .5 }); vm.clippingPlanes = [planeB, planeCut];
+  const pts = []; for (let z = 12; z < 104; z += 11) for (let x = -95; x < 98; x += 13) pts.push([x, z]);
+  const vents = [pts.filter(p => p[1] >= 88), pts.filter(p => p[1] < 88)].map(list => { const im = new T.InstancedMesh(vg, vm, list.length), o = new T.Object3D();
+    list.forEach(([x, z], i) => { o.position.set(x, roofY(z) + .7, z); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); im.castShadow = true; scene.add(im); return im; });
+  const ewm = M({ color: 0xffffff, map: cladT, roughness: .55, metalness: .35 }); ewm.clippingPlanes = [planeCut];
+  endWall = new T.Mesh(new T.PlaneGeometry(222, 13.4), ewm); endWall.material.side = T.DoubleSide; endWall.position.set(-1, 6.7, 86.1); endWall.castShadow = true; endWall.visible = false; scene.add(endWall);
+  { const uv = endWall.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 222 / 1.2, uv.getY(i) * 13.4 / 1.2); }
+  return vents;
+}
+let roofHit = null; const ray = new T.Raycaster();
+function roofY(z) { if (!roofHit) return 14.6; ray.set(new T.Vector3(0, 60, z), new T.Vector3(0, -1, 0)); const h = ray.intersectObjects(roofHit, false)[0]; return h ? h.point.y : 14.6; }
+
+/* ---------- yard stock, vehicles, fence, flags ---------- */
+function buildYard() {
+  const bays = [-30.5, -57.5, -84.5, -111.5];
+  bays.forEach((bz, bi) => {
+    const g = new T.Group(), ph = bi == 0 ? 1 : 2;
+    for (let x = -128; x < 72; x += 16) {
+      if ((x + 200 + bi * 7) % 48 < 8) continue;
+      const kind = (Math.floor((x + 200) / 16) + bi) % 3;
+      for (const dz of [-6, 6]) {
+        if (kind === 0) { const n = 2 + ((x / 16 + bi) & 3); for (let i = 0; i < n; i++) { const s = dtSlab(12, MY({ color: 0xcfcdc6, map: concT, roughness: .95 })); s.rotation.y = Math.PI / 2; s.position.set(x, .2 + i * .78, bz + dz); g.add(s); } g.add(box(12.4, .2, .5, MY({ color: 0x7b5a3a }), x, 0, bz + dz - 1)); }
+        else if (kind === 1) { const n = 4 + ((x / 16 + bi) & 3); for (let i = 0; i < n; i++) g.add(box(12, .38, 3.6, MY({ color: 0xc6c4bd, roughness: .95 }), x, .2 + i * .46, bz + dz)); }
+        else { g.add(box(10, .3, 3, MY({ color: 0x5b6168 }), x, 0, bz + dz), box(.3, 3.4, 3, MY({ color: 0x5b6168 }), x, .3, bz + dz)); for (const s of [-1, 1]) g.add(box(9.4, 3, .22, MY({ color: 0xd0cec7, map: concT }), x, .3, bz + dz + s * .45)); }
+      }
+    }
+    reg(g, { phase: ph, area: 'yard', key: bi == 0 ? 'gantry16' : 'gantry50' });
+  });
+  // vehicles
+  reg(truck(60, -4, -Math.PI / 2, 'dt'), { phase: 1, area: 'site', key: 'trailer' });
+  reg(truck(-60, -70, Math.PI / 2, 'hc'), { phase: 2, area: 'yard', key: 'trailer' });
+  reg(truck(-148, -170, Math.PI, 'dt'), { phase: 1, area: 'site', key: 'trailer' });
+  reg(truck(-112, 150, 0, null), { phase: 1, area: 'site' });
+  reg(forklift(20, -6, .3), { phase: 1, area: 'site', key: 'forklift' });
+  reg(forklift(-122, 98, 2), { phase: 1, area: 'site', key: 'forklift' });
+  reg(loader(-140, 108, 1.2), { phase: 1, area: 'site', key: 'loader' });
+  reg(truckCrane(76, -96, 0), { phase: 2, area: 'yard', key: 'truckCrane' });
+  // fence wall with gaps (gates)
+  const F = { x1: -161.6, x2: 137.7, z1: -142.3, z2: 130.3 }, fm = M({ color: 0xc4c1ba, roughness: .9 }), fg = new T.Group();
+  const seg = (a, b, horiz, fix) => { const L = b - a; if (L <= 0) return; fg.add(horiz ? box(L, 2.2, .35, fm, (a + b) / 2, 0, fix) : box(.35, 2.2, L, fm, fix, 0, (a + b) / 2)); };
+  seg(F.x1, -120, 1, F.z2); seg(-98, F.x2, 1, F.z2);
+  seg(F.x1, -155, 1, F.z1); seg(-137, F.x2, 1, F.z1);
+  seg(F.z1, F.z2, 0, F.x1); seg(F.z1, -108, 0, F.x2); seg(-94, F.z2, 0, F.x2);
+  fg.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); scene.add(fg);
+  // trees around the fence and site
+  treeRow([F.x1 + 5, F.z1 + 6], [F.x1 + 5, F.z2 - 6], 9, 1); treeRow([F.x2 - 5, F.z1 + 6], [F.x2 - 5, -112], 9, 1); treeRow([F.x2 - 5, -88], [F.x2 - 5, F.z2 - 6], 9, 1);
+  treeRow([F.x1 + 6, F.z2 - 5], [-124, F.z2 - 5], 9, 1); treeRow([-94, F.z2 - 5], [F.x2 - 6, F.z2 - 5], 9, 1);
+  treeRow([F.x1 + 6, F.z1 + 5], [-158, F.z1 + 5], 9, 1); treeRow([-134, F.z1 + 5], [F.x2 - 6, F.z1 + 5], 9, 1);
+  treeRow([-112, 122], [-130, 122], 6, 0); treeRow([85, -68], [85, -138], 7, 1);
+  // flags at the living-zone entrance (Mongolia, NeoPrecast)
+  const fl = new T.Group(), mnT = ctex(192, 96, (g, w, h) => { g.fillStyle = '#c4272f'; g.fillRect(0, 0, w, h); g.fillStyle = '#015197'; g.fillRect(64, 0, 64, h); g.fillStyle = '#f9cf02'; g.beginPath(); g.arc(32, 26, 7, 0, 7); g.fill(); g.fillRect(24, 38, 16, 4); g.fillRect(24, 46, 16, 26); g.fillStyle = '#c4272f'; g.fillRect(29, 50, 6, 18); }), npT = logoTex(false);
+  [[mnT, 0], [npT, 1]].forEach(([tx, i]) => { const x = 102 + i * 4, z = -64; fl.add(cyl(.08, .1, 10, S.steel, x, 0, z, 8)); const f = new T.Mesh(new T.PlaneGeometry(i ? 5 : 3.6, i ? 1.2 : 1.8), new T.MeshStandardMaterial({ map: tx, side: T.DoubleSide, roughness: .8 })); f.position.set(x + (i ? 2.5 : 1.8), 9, z); fl.add(f); });
+  reg(fl, { phase: 2, area: 'site' });
+}
+
+/* ---------- zone overlays, ghosts, labels ---------- */
+const zoneObjs = [];
+function buildZones() {
+  ZONES.forEach(zn => {
+    const r = zn.r, h = zn.h, m = new T.MeshBasicMaterial({ color: zn.c, transparent: true, opacity: .38, depthWrite: false });
+    const mesh = new T.Mesh(new T.BoxGeometry(r.w, h, r.d), m); mesh.position.set(r.x, h / 2 + .05, r.z); mesh.visible = false; mesh.renderOrder = 2;
+    const e = new T.LineSegments(new T.EdgesGeometry(mesh.geometry), new T.LineBasicMaterial({ color: zn.c })); mesh.add(e);
+    mesh.userData.zone = zn; scene.add(mesh); zoneObjs.push(mesh); zn.mesh = mesh;
+  });
+}
+const ghosts = new T.Group(); scene.add(ghosts);
+function buildGhosts() {
+  const gm = new T.LineDashedMaterial({ color: 0xffffff, dashSize: 3, gapSize: 2, transparent: true, opacity: .9 });
+  [['pc', 13.5], ['yard2', 12], ['living', 16]].forEach(([id, h]) => { const r = ZONES.find(z => z.id === id).r; const l = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(r.w, h, r.d)), gm); l.computeLineDistances(); l.position.set(r.x, h / 2, r.z); ghosts.add(l); });
+  ghosts.visible = false;
+}
+const LB = document.getElementById('labels'), labels = [];
+function addLabel(txt, sub, pos, color, opts = {}) { const d = document.createElement('div'); d.className = 'lb' + (opts.interior ? ' in' : ''); d.style.setProperty('--c', color); d.textContent = txt; if (sub) { const s = document.createElement('small'); s.textContent = sub; d.appendChild(s); } d.onclick = opts.click; LB.appendChild(d); labels.push({ d, p: pos.clone(), ...opts }); }
+function buildLabels() {
+  ZONES.forEach(zn => addLabel(zn.en, zn.mn, new T.Vector3(zn.r.x, zn.id === 'ws1' || zn.id === 'pc' ? 17 : zn.id === 'aux' ? 22 : zn.id === 'heat' ? 14 : zn.id === 'living' ? 18 : 9, zn.r.z), zn.c, { phase: zn.ph, click: () => openZone(zn) }));
+  const IN = [['Double-T beds', 'Давхар T хавтангийн шугам', 625, 248, 'dt', 1], ['PC floor line', 'Бетон цутгах байр · PC落地线', 905, 248, 'pour', 1], ['EHC hollow-core line', 'Хөндий хавтангийн шугам · 空心楼板', 740, 380, 'hc', 2], ['Rebar binding', 'Арматур холбох бүс', 497, 480, 'rebar', 2], ['Rebar processing', 'Арматур боловсруулах бүс', 497, 538, 'rebar', 2], ['PC / double-T lines', '3-р цех', 870, 480, 'dt', 2], ['Casting stations', 'Бетон цутгах байр', 855, 537, 'pour', 2], ['Curing chambers', 'Өрөх, хатаах', 755, 594, 'pcCure', 2], ['Demoulding', 'Хэвнээс гаргах байр', 1015, 592, 'demold', 2], ['Mould & rebar storage', 'Арматур, хэв хадгалах бүс', 416, 246, 'moldStore', 1]];
+  IN.forEach(([a, b, px, py, key, ph]) => addLabel(a, b, new T.Vector3(X(px), 6.5, Z(py)), '#333', { interior: true, phase: ph, click: () => focusKey(key) }));
+  addLabel('Main production gate', 'Үйлдвэрлэлийн гол хаалга', new T.Vector3(-110, 6, 132), '#1557d6', { phase: 1 });
+  addLabel('Production exit', 'Үйлдвэрлэлийн гарц', new T.Vector3(-146, 6, -144), '#1557d6', { phase: 1 });
+}
+
+/* ---------- flows (movement analysis drawing) ---------- */
+const FLOWS = [
+  { id: 'mat', en: 'Material flow', mn: 'Материалын урсгал', c: '#f07c1e', paths: [[[1195, 135], [1200, 475]], [[1200, 268], [1120, 268]], [[1200, 268], [1262, 268]], [[1200, 365], [1150, 365]], [[1200, 435], [1262, 435]], [[1200, 475], [1120, 475]]] },
+  { id: 'log', en: 'Logistics flow', mn: 'Логистикийн урсгал', c: '#1aa7e8', paths: [[[293, 270], [293, 835]], [[293, 270], [345, 270]], [[293, 330], [345, 330]], [[293, 435], [345, 435]], [[293, 565], [345, 565]], [[293, 650], [1270, 650], [1270, 1138]], [[293, 740], [1270, 740]], [[293, 835], [1270, 835]], [[443, 835], [443, 1108], [1270, 1108]], [[443, 935], [1270, 935]], [[443, 1032], [1270, 1032]], [[837, 650], [837, 1108]]] },
+  { id: 'prod', en: 'Production flow', mn: 'Үйлдвэрлэлийн урсгал', c: '#3cb043', paths: [[[1090, 278], [345, 278]], [[1090, 333], [345, 333]], [[750, 435], [345, 435]], [[1090, 567], [345, 567]]] },
+  { id: 'ppl', en: 'People flow', mn: 'Хүний урсгал', c: '#e8247c', paths: [[[278, 815], [278, 268], [370, 268]], [[278, 550], [365, 550]], [[278, 815], [330, 815], [330, 885]], [[230, 995], [335, 995]]] },
+];
+const flowGroups = {}, flowTex = [];
+function buildFlows() {
+  FLOWS.forEach(f => {
+    const g = new T.Group(); g.visible = false; scene.add(g); flowGroups[f.id] = g;
+    f.paths.forEach(path => { for (let i = 0; i < path.length - 1; i++) {
+      const a = new T.Vector3(X(path[i][0]), 0, Z(path[i][1])), b = new T.Vector3(X(path[i + 1][0]), 0, Z(path[i + 1][1])), L = a.distanceTo(b);
+      const t = dashT.clone(); t.needsUpdate = true; t.wrapS = T.RepeatWrapping; t.repeat.set(L / 7, 1); flowTex.push(t);
+      const m = new T.MeshBasicMaterial({ map: t, color: f.c, transparent: true, depthWrite: false, toneMapped: false, alphaTest: .1 });
+      const pl = new T.Mesh(new T.PlaneGeometry(L, 2.6), m); pl.rotation.x = -Math.PI / 2; pl.rotation.z = -Math.atan2(b.z - a.z, b.x - a.x);
+      pl.position.set((a.x + b.x) / 2, 1.0, (a.z + b.z) / 2); pl.renderOrder = 3; g.add(pl);
+    } });
+  });
+}
+
+/* ---------- state ---------- */
+let buildBusy = false, endWall = null, mode = 2, cut = false, zonesOn = false, labelsOn = true, vents = null, building = 1, buildAnim = null;
+function applyVisibility(bp = null, yp = null) {
+  if (buildM != null) { applyBuild(buildM); return; }
+  const full = mode === 2;
+  planeB.constant = bp != null ? bp : full ? 1e4 : -86;
+  planeY.constant = yp != null ? yp : full ? 1e4 : 44;
+  planeCut.constant = cut ? 7.6 : 1e4;
+  items.forEach(it => {
+    let v = it.phase === 1 || full;
+    if (bp != null && it.phase === 2) v = it.area === 'bld' ? it.z >= -bp : it.area === 'yard' ? it.z >= -yp : building > .98;
+    if (it.interior && !cut) v = v && false;
+    it.obj.visible = v;
+  });
+  glbMeshes.living.forEach(m => m.visible = full || (bp != null && building > .98));
+  if (vents) { vents[0].visible = !cut; vents[1].visible = !cut && (full || (bp != null && bp > -2)); }
+  if (endWall) { endWall.visible = !full && bp == null; }
+  ghosts.visible = !full && bp == null;
+  zoneObjs.forEach(o => o.visible = zonesOn && (o.userData.zone.ph === 1 || full));
+  labels.forEach(l => l.hide = !labelsOn || (l.interior && !cut) || (l.phase === 2 && !full));
+}
+const STEPS = [[0, 'Start of works · site preparation and foundations'], [3, 'Steel frame of the Phase I hall · equipment ordered'], [5, 'Roof and wall cladding'], [6, 'Floor hardening · equipment arrives and is installed'], [8, 'Phase I hall complete · commissioning and trial production'], [10, 'Trial production and process validation'], [12, 'Batch production: 10 villas, 2 apartment blocks, double-T hall · Phase II works start'], [18, 'Phase II equipment installed · EHC hollow-core line'], [20, 'Project acceptance'], [21.5, 'Full build-out: Phase I + II']];
+let buildM = null, playing = false;
+const clamp01 = v => Math.max(0, Math.min(1, v)), ease = v => v * v * (3 - 2 * v);
+function growWin(it) {
+  const k = (targets.trailer || []).concat(targets.forklift || [], targets.loader || [], targets.truckCrane || []).includes(it.obj);
+  if (it.frame) return it.phase === 1 ? [2.5, 5.5] : [12, 16];
+  if (it.phase === 1) return it.area === 'bld' ? (it.interior ? [6, 9] : [3, 8]) : it.area === 'yard' ? [8, 12] : k ? [8, 9] : [4, 8];
+  if (it.area === 'bld') return [18, 21]; if (it.area === 'yard') return [18, 22];
+  return (targets.mix120 || []).includes(it.obj) ? [14, 18] : k ? [20, 21] : [16, 20];
+}
+function applyBuild(m) {
+  buildM = m;
+  const h1 = ease(clamp01((m - 3) / 5)) * 15.8, sw = ease(clamp01((m - 12) / 6)), sy = ease(clamp01((m - 13) / 5)), yh = ease(clamp01((m - 5) / 3)) * 16;
+  planeCut.constant = h1 < 15.7 ? Math.max(.01, h1) : 1e4;
+  planeB.constant = m < 12 ? -86 : sw >= 1 ? 1e4 : -86 + sw * 91;
+  planeY.constant = m < 13 ? 44 : sy >= 1 ? 1e4 : 44 + sy * 92;
+  planeHY.constant = yh < 15.9 ? Math.max(.01, yh) : 1e4;
+  items.forEach(it => { const [a, b] = growWin(it), v = ease(clamp01((m - a) / (b - a))); it.obj.visible = v > .001; it.obj.scale.y = Math.max(.001, v); });
+  glbMeshes.living.forEach(x => x.visible = m >= 17);
+  if (vents) { vents[0].visible = h1 >= 15.7; vents[1].visible = sw >= 1; }
+  if (endWall) { endWall.visible = m >= 3 && sw < 1; endWall.position.z = m < 12 ? 86.1 : 86.1 - sw * 91; }
+  ghosts.visible = m < 12;
+  labels.forEach(l => l.hide = !labelsOn || l.interior || (l.phase === 2 && m < 18) || (l.phase === 1 && m < 5));
+  const st = STEPS.filter(x => x[0] <= m + 1e-6).pop();
+  document.getElementById('bM').textContent = 'M' + Math.floor(m); document.getElementById('bC').textContent = st[1];
+  document.getElementById('bS').value = m;
+}
+function endBuild() { document.getElementById('playPh').setAttribute('aria-pressed', false); buildM = null; playing = false; document.getElementById('bld').hidden = true; items.forEach(it => it.obj.scale.y = 1); planeHY.constant = 1e4; setMode(2); }
+function startBuild() { document.getElementById('playPh').setAttribute('aria-pressed', true); document.getElementById('ph1').setAttribute('aria-pressed', false); document.getElementById('ph2').setAttribute('aria-pressed', false); if (cut) setCut(false); document.getElementById('bld').hidden = false; playing = true; document.getElementById('bP').textContent = '❚❚'; flyTo(...VIEWS.aerial); applyBuild(0); }
+function setMode(m) { document.getElementById('playPh').setAttribute('aria-pressed', false); if (buildM != null && !buildBusy) { buildM = null; playing = false; document.getElementById('bld').hidden = true; items.forEach(it => it.obj.scale.y = 1); planeHY.constant = 1e4; } mode = m; document.getElementById('ph1').setAttribute('aria-pressed', m === 1); document.getElementById('ph2').setAttribute('aria-pressed', m === 2); applyVisibility(); }
+function setCut(v) { cut = v; document.getElementById('tCut').setAttribute('aria-pressed', v); applyVisibility(); }
+
+/* ---------- camera ---------- */
+const VIEWS = {
+  aerial: [[310, 104, -268], [-12, 4, 4]], plan: [[0, 520, -15], [0, 0, -5]], hall: [[-70, 80, -35], [5, 0, 60]],
+  yard: [[150, 70, -190], [-20, 0, -60]],
+  loc: [[NORTH.x * -1300 + EAST.x * 700, 950, NORTH.z * -1300 + EAST.z * 700], [NORTH.x * 500 + EAST.x * 250, 0, NORTH.z * 500 + EAST.z * 250]], util: [[-230, 70, 140], [-130, 5, 70]],
+};
+let fly = null;
+function flyTo(pos, tgt, dur = 1300) { fly = { p0: cam.position.clone(), t0: ctl.target.clone(), p1: new T.Vector3(...pos), t1: new T.Vector3(...tgt), s: performance.now(), dur }; }
+function setView(v) { document.querySelectorAll('#views button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); if (v === 'hall' && !cut) setCut(true); if (v === 'plan') cam.up.set(0, 1, 0); flyTo(...VIEWS[v]); }
+function focusBox(bb) { const c = bb.getCenter(new T.Vector3()), s = bb.getSize(new T.Vector3()), d = Math.max(s.x, s.z, 30) * 1.25 + 20; const dir = cam.position.clone().sub(ctl.target).setY(0).normalize(); if (!isFinite(dir.x)) dir.set(-.6, 0, -.8); flyTo([c.x + dir.x * d, Math.max(28, d * .7), c.z + dir.z * d], [c.x, 0, c.z]); }
+
+/* ---------- highlight ---------- */
+const hl = new T.Box3Helper(new T.Box3(), 0xffd400); hl.visible = false; hl.material.depthTest = false; hl.renderOrder = 9; scene.add(hl);
+function highlight(objs) { const bb = new T.Box3(); objs.forEach(o => { if (o.isMesh && o.userData.bb) bb.union(o.userData.bb); else bb.expandByObject(o); }); if (bb.isEmpty()) return null; hl.box.copy(bb).expandByScalar(1); hl.visible = true; return bb; }
+function objsFor(key) { const a = (targets[key] || []).slice(); [...glbMeshes.yard].forEach(m => { if (m.userData.key === key) a.push(m); }); return a; }
+function focusKey(key, row) {
+  const k = key, list = objsFor(k);
+  const needsP2 = list.length && list.every(o => { const it = items.find(i => i.obj === o); return it && it.phase === 2; });
+  if (needsP2 && mode === 1) setMode(2);
+  const interior = list.some(o => { const it = items.find(i => i.obj === o); return it && it.interior; });
+  if (interior && !cut) setCut(true);
+  const vis = list.filter(o => o.visible !== false); const bb = highlight(vis.length ? vis : list); if (bb) focusBox(bb);
+  showInfo({ title: KEYS[k], sub: row ? row[4] : '', rows: keyItems(k), hi: row && row[0] });
+}
+
+/* ---------- info card ---------- */
+const info = document.getElementById('info'), body = document.getElementById('infoBody');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function showInfo({ title, sub, ph, desc, rows, hi, color }) {
+  let h = ''; if (ph) h += `<span class="tag ${ph === 2 ? 'p2' : ''}">Phase ${ph === 2 ? 'II' : 'I'}</span>`;
+  h += `<h3>${esc(title)}</h3>`; if (sub) h += `<p class="mn">${esc(sub)}</p>`; if (desc) h += `<p>${esc(desc)}</p>`;
+  if (rows && rows.length) h += '<table>' + rows.map(r => `<tr${r[0] === hi ? ' style="background:var(--blue2)"' : ''}><td>${esc(r[0])}</td><td>${esc(r[3])}<i>${esc(r[5] || r[1])}</i></td><td>${esc(r[7])} ${esc(r[8])}</td></tr>`).join('') + '</table>';
+  body.innerHTML = h; info.classList.add('on');
+}
+document.getElementById('infoX').onclick = () => { info.classList.remove('on'); hl.visible = false; document.querySelectorAll('.act').forEach(e => e.classList.remove('act')); };
+function openZone(zn) {
+  if (zn.ph === 2 && mode === 1) setMode(2);
+  const r = zn.r, bb = new T.Box3(new T.Vector3(r.x1, 0, r.z1), new T.Vector3(r.x2, zn.h, r.z2)); hl.box.copy(bb); hl.visible = true; focusBox(bb);
+  const rows = zn.eq.flatMap(keyItems);
+  showInfo({ title: zn.en, sub: zn.mn, ph: zn.ph, desc: zn.d, rows });
+  document.querySelectorAll('.zl button').forEach(b => b.classList.toggle('act', b.dataset.z === zn.id));
+}
+
+/* ---------- panel UI ---------- */
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + b.dataset.t));
+  const flows = b.dataset.t === 'flows'; Object.entries(flowGroups).forEach(([k, g]) => g.visible = flows && document.getElementById('f-' + k).checked);
+  if (flows) { if (!cut) setCut(true); if (mode === 1) setMode(2); flyTo([-60, 330, -150], [-10, 0, -10]); }
+});
+{ const G = [['Hall civil works', 0, 8, '#4fb0e6'], ['Steel frame', 3, 6, '#4fb0e6'], ['Roof & walls', 5, 8, '#4fb0e6'], ['Equipment ordering', 3, 7, '#5b6676'], ['Equipment install', 6, 9, '#5b6676'], ['Commissioning', 8, 10, '#5b6676'], ['Trial production', 10, 12, '#3cb043'], ['Local training', 8, 20, '#3cb043'], ['Batch deliveries', 12, 18, '#1557d6'], ['Phase II equipment', 18, 21, '#e2762a'], ['Acceptance', 20, 24, '#e8247c']];
+  0 && (document.getElementById('gantt').innerHTML = G.map(([n, a, b, c]) => `<span>${n}</span><span class="tr"><i style="left:${a / 24 * 100}%;width:${Math.max(2, (b - a) / 24 * 100)}%;--c:${c}"></i></span>`).join('') + '<span></span><span class="ax"><span>M0</span><span>M6</span><span>M12</span><span>M18</span><span>M24</span></span>'); }
+if (0) document.getElementById('zoneList').innerHTML = ZONES.map(z => `<button data-z="${z.id}" style="--c:${z.c}"><span class="sw"></span><span><b>${esc(z.en)}</b><small>${esc(z.mn)}</small></span><span class="tag ${z.ph === 2 ? 'p2' : ''}">${z.ph === 2 ? 'II' : 'I'}</span></button>`).join('');
+0 && document.querySelectorAll('.zl button').forEach(b => b.onclick = () => openZone(ZONES.find(z => z.id === b.dataset.z)));
+{
+  const lines = []; EQ.forEach(e => { let l = lines.find(x => x.n === e[1]); if (!l) lines.push(l = { n: e[1], r: [] }); l.r.push(e); });
+  if (0) document.getElementById('eqList').innerHTML = lines.map((l, i) => `<details class="ln"${i === 0 ? ' open' : ''}><summary><span>${esc(l.n)}</span><small>${l.r.length} items</small></summary>${l.r.map(r => `<div class="eq" data-n="${r[0]}"><span class="n">${r[0]}</span><span>${esc(r[3])}<i>${esc(r[4])}${r[5] ? ' · ' + esc(r[5]) : ''}</i></span><span class="q">${esc(r[7])} ${esc(r[8])}</span></div>`).join('')}</details>`).join('');
+  0 && document.querySelectorAll('.eq').forEach(d => d.onclick = () => { document.querySelectorAll('.eq').forEach(x => x.classList.toggle('act', x === d)); const row = EQ.find(e => e[0] == d.dataset.n); focusKey(ITEMKEY(row[0]), row); });
+}
+let flowsOn = false;
+document.getElementById('flowB').onclick = e => { flowsOn = !flowsOn; e.currentTarget.setAttribute('aria-pressed', flowsOn);
+  Object.values(flowGroups).forEach(g => g.visible = flowsOn);
+  if (flowsOn) { if (buildM != null) endBuild(); if (!cut) setCut(true); if (mode === 1) setMode(2); flyTo([-60, 330, -150], [-10, 0, -10]); } else if (cut) setCut(false); };
+document.getElementById('ph1').onclick = () => setMode(1);
+document.getElementById('ph2').onclick = () => setMode(2);
+document.getElementById('playPh').onclick = startBuild;
+document.getElementById('bP').onclick = () => { if (buildM >= 24) applyBuild(0); playing = !playing; document.getElementById('bP').textContent = playing ? '❚❚' : '▶'; };
+document.getElementById('bX').onclick = endBuild;
+document.getElementById('bS').oninput = e => { playing = false; document.getElementById('bP').textContent = '▶'; applyBuild(+e.target.value); };
+document.querySelectorAll('#views button').forEach(b => b.onclick = () => setView(b.dataset.v));
+document.getElementById('tCut').onclick = () => { if (buildM != null) endBuild(); setCut(!cut); };
+document.getElementById('tLab').onclick = e => { labelsOn = !labelsOn; e.currentTarget.setAttribute('aria-pressed', labelsOn); applyVisibility(); };
+document.getElementById('tRot').onclick = e => { ctl.autoRotate = !ctl.autoRotate; ctl.autoRotateSpeed = .6; e.currentTarget.setAttribute('aria-pressed', ctl.autoRotate); };
+
+/* ---------- picking ---------- */
+const mouse = new T.Vector2(); let down = null;
+cv.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
+cv.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+  const r = cv.getBoundingClientRect(); mouse.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(mouse, cam);
+  const hits = ray.intersectObjects(pickables, false).filter(h => { let o = h.object; while (o) { if (!o.visible) return false; o = o.parent; } const p = h.point; return p.y <= planeCut.constant + .01 && (h.object.material.clippingPlanes || []).every(pl => pl.distanceToPoint(p) >= -0.01); });
+  const h = hits[0]; if (!h) return;
+  if (h.object.userData.key) { focusKey(h.object.userData.key); return; }
+  const zn = zoneAt(h.point.x, h.point.z); if (zn && (zn.ph === 1 || mode === 2)) openZone(zn);
+});
+
+/* ---------- loop ---------- */
+function resize() { const w = innerWidth, h = innerHeight; ren.setSize(w, h, false); cam.aspect = w / h; const pw = 0; cam.fov = w > 700 ? 38 : 52; if (pw) cam.setViewOffset(w, h, -pw / 2, 0, w, h); else cam.clearViewOffset(); cam.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+const tmp = new T.Vector3(), needle = document.getElementById('needle'); let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (fly) { let t = Math.min(1, (now - fly.s) / fly.dur); const e = t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2; cam.position.lerpVectors(fly.p0, fly.p1, e); ctl.target.lerpVectors(fly.t0, fly.t1, e); if (t >= 1) fly = null; }
+  if (buildM != null && playing) { const nm = Math.min(24, buildM + dt * .8); applyBuild(nm); if (nm >= 24) { playing = false; document.getElementById('bP').textContent = '↺'; } }
+  flowTex.forEach(t => t.offset.x -= dt * .9);
+  if (hl.visible) hl.material.opacity = .6 + .4 * Math.sin(now / 200);
+  ctl.update(); ren.render(scene, cam);
+  { const fx = ctl.target.x - cam.position.x, fz = ctl.target.z - cam.position.z, a = Math.atan2(fx * NORTH.z - fz * NORTH.x, fx * NORTH.x + fz * NORTH.z); needle.style.transform = `rotate(${(a * 180 / Math.PI).toFixed(1)}deg)`; }
+  const W = innerWidth, H = innerHeight;
+  const placed = [];
+  labels.forEach(l => { l.dist = cam.position.distanceTo(l.p); });
+  labels.slice().sort((a, b) => (a.interior - b.interior) || a.dist - b.dist).forEach(l => {
+    if (l.hide) { l.d.style.display = 'none'; return; }
+    tmp.copy(l.p).project(cam); if (tmp.z > 1 || Math.abs(tmp.x) > 1.1 || Math.abs(tmp.y) > 1.1) { l.d.style.display = 'none'; return; }
+    const x = (tmp.x + 1) / 2 * W, y = (1 - tmp.y) / 2 * H - 8, w = l.w || (l.w = l.d.offsetWidth || 140), h = 34;
+    const rc = [x - w / 2, y - h, x + w / 2, y];
+    if (placed.some(p => rc[0] < p[2] && rc[2] > p[0] && rc[1] < p[3] && rc[3] > p[1])) { l.d.style.display = 'none'; return; }
+    placed.push(rc); l.d.style.display = ''; l.d.style.left = x + 'px'; l.d.style.top = y + 'px';
+  });
+  requestAnimationFrame(frame);
+}
+
+/* ---------- load ---------- */
+cam.position.set(...VIEWS.aerial[0]); ctl.target.set(...VIEWS.aerial[1]);
+const bar = document.getElementById('bar'), ltxt = document.getElementById('ltxt');
+(async () => {
+  try {
+    const res = await fetch('model.json'); if (!res.ok) throw new Error('HTTP ' + res.status);
+    const total = +res.headers.get('content-length') || 6134600, rd = res.body.getReader(), parts = []; let got = 0;
+    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; bar.style.width = Math.min(100, got / total * 100) + '%'; ltxt.textContent = (got / 1048576).toFixed(1) + ' of ' + (total / 1048576).toFixed(1) + ' MB'; }
+    const txt = new TextDecoder().decode(await new Blob(parts).arrayBuffer());
+    const b64 = JSON.parse(txt).glb, bin = atob(b64), buf = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) buf[k] = bin.charCodeAt(k);
+    ltxt.textContent = 'Building the scene…';
+    const cib = window.createImageBitmap; try { window.createImageBitmap = undefined; } catch (e) {}
+    new T.GLTFLoader().parse(buf.buffer, '', gltf => { try { window.createImageBitmap = cib; } catch (e) {}
+  const root = gltf.scene; root.position.copy(OFF); scene.add(root);
+  restyle(root);
+  roofHit = glbMeshes.bld.filter(m => m.userData.r === 'roof');
+  buildEquipment(); vents = dressBuilding(); buildYard(); buildTrees(); buildZones(); buildGhosts(); buildLabels(); buildFlows();
+  applyVisibility();
+  document.getElementById('load').style.opacity = 0; setTimeout(() => document.getElementById('load').remove(), 700);
+  window.__ready = true;
+}, e => { ltxt.textContent = 'Could not load the model: ' + (e && e.message || e); });
+  } catch (e) { ltxt.textContent = 'Could not load the model: ' + e.message; }
+})();
+
+requestAnimationFrame(frame);
+window.__api = { applyBuild, startBuild, setPlaying: v => playing = v, setView, setMode, setCut, focusKey, openZone: id => openZone(ZONES.find(z => z.id === id)), cam, ctl, flyTo, VIEWS };
+}
+</script>
+</body>
+</html>

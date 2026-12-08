@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neo Warehouse Park 3D (Copy)</title>
+<meta name="claude:search" content="Interactive 3D model of a precast concrete warehouse park with 56 blocks. Click any block to lift its roof and reveal the 20 small 4 × 10 m storage units inside, with size and rent figures per unit. Phase buttons show the 2027, 2028 and 2029 construction stages. Roofs carry rooftop solar panels, which can be switched off. Works like an architectural site model or real-estate leasing plan viewer, in English and Mongolian.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm investor briefing, a site model on a table.
+   IDEA: an architect's physical model where each block's lid lifts off.
+   PICTURE: the full 3D park, edge to edge; roofs rise and ghost away to show the 20 units.
+   COLOUR and TYPE: concrete white, ink, deep teal for units, one orange accent for hover; Libre Caslon + Inter.
+   LAYOUT: canvas fills the screen; title card top-left, controls bottom, detail panel right (bottom sheet on phones). */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f1,#0d1416);--bg2:light-dark(#dfe5e5,#16222500);--ink:light-dark(#14161a,#e8eeee);--mute:light-dark(#5a6266,#9aa8aa);--card:light-dark(#ffffffee,#132024ee);--line:light-dark(#d5dbdb,#24363a);--teal:#0b5d63;--teal2:light-dark(#0b5d63,#3fb5b0);--acc:#ff6a13}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 90% at 60% 0%,var(--bg2),var(--bg) 70%) var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;touch-action:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(8px);box-shadow:0 6px 24px #0000001a}
+#title{position:fixed;left:16px;top:16px;padding:16px 18px;max-width:min(380px,calc(100vw - 32px));z-index:3}
+#title h1{font:700 30px/1.05 "Libre Caslon Text",Georgia,serif;margin:0 0 6px;text-wrap:balance}
+#title p{margin:0;color:var(--mute);font-size:13px}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 12px;margin-top:12px}
+.figs b{display:block;font:600 17px/1.2 Inter,sans-serif;white-space:nowrap}
+.figs span{font-size:12px;color:var(--mute)}
+.phases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:12px}
+.phases button{border:1px solid var(--line);background:none;border-radius:9px;padding:6px 6px 5px;min-height:44px;text-align:left;font-size:12px;font-weight:600;line-height:1.2}
+.phases button small{display:block;font-weight:400;color:var(--mute);font-size:11px;white-space:nowrap}
+.phases button i{display:block;height:4px;border-radius:2px;margin-bottom:5px}
+.phases button.on{border-color:var(--ink);background:color-mix(in srgb,var(--ink) 6%,transparent)}
+#pnote{margin:8px 0 0!important;font-size:12px!important;min-height:0}#pnote:empty{display:none}
+#lang{position:absolute;top:12px;right:12px;border:1px solid var(--line);background:none;border-radius:8px;padding:2px 8px;font-size:12px;min-height:28px}
+#bar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:6px;padding:6px;z-index:3;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px)}
+#bar button{border:0;background:none;border-radius:9px;padding:0 14px;min-height:44px;font-weight:500;white-space:nowrap}
+#bar button:hover{background:var(--line)}
+#bar button.pri{background:var(--teal);color:#fff}
+#tip{position:fixed;pointer-events:none;padding:6px 10px;font-size:13px;z-index:5;opacity:0;transition:opacity .12s;white-space:nowrap}
+#tip b{font-weight:600}
+#hint{position:fixed;left:16px;bottom:20px;font-size:12px;color:var(--mute);z-index:2;max-width:220px}
+#load{position:fixed;inset:0;display:grid;place-items:center;z-index:9;background:var(--bg);transition:opacity .5s}
+#load div{width:min(320px,80vw);text-align:center}
+#load i{display:block;height:4px;background:var(--line);border-radius:4px;margin-top:10px;overflow:hidden}
+#load i u{display:block;height:100%;width:0;background:var(--teal2)}
+</style>
+<div id="stage"></div>
+<section id="title" class="card">
+  <button id="lang" aria-label="Switch language">MN</button>
+  <h1 data-t="h1">Neo Warehouse Park</h1>
+  <p data-t="sub">Ulaanbaatar · precast concrete storage units for long-term lease</p>
+  <div class="figs">
+    <div><b id="fB">56</b><span data-t="f1">blocks</span></div>
+    <div><b id="fU">1,120</b><span data-t="f2">units</span></div>
+    <div><b id="fA">44,800</b><span>m²</span></div>
+    <div><b id="fC">84.2</b><span id="fCl" data-t="f4">bn ₮ total</span></div>
+  </div>
+  <div class="phases" role="group" aria-label="Construction phase">
+    <button data-p="0" class="on" aria-pressed="true"><i style="background:linear-gradient(90deg,#ff6a13 33%,#0b8f93 33% 66%,#5b5fc7 66%)"></i><span data-t="ph0">All phases</span><small>2027–2029</small></button>
+    <button data-p="1" aria-pressed="false"><i style="background:#ff6a13"></i><span data-t="ph1">Phase 1</span><small>2027 · 1</small></button>
+    <button data-p="2" aria-pressed="false"><i style="background:#0b8f93"></i><span data-t="ph2">Phase 2</span><small>2028 · 27</small></button>
+    <button data-p="3" aria-pressed="false"><i style="background:#5b5fc7"></i><span data-t="ph3">Phase 3</span><small>2029 · 28</small></button>
+  </div>
+  <p id="pnote"></p>
+</section>
+<p id="hint" data-t="hint">Click a block to open its roof. Drag to move, right-drag to rotate, scroll to zoom.</p>
+<div id="tip" class="card"></div>
+<div id="load"><div><b data-t="loading">Loading 3D model…</b><i><u id="lbar"></u></i><small id="ltxt" style="color:var(--mute)"></small></div></div>
+
+<style>
+#panel{position:fixed;right:16px;top:16px;width:320px;max-height:calc(100vh - 110px);overflow:auto;padding:18px;z-index:4;transform:translateX(calc(100% + 30px));transition:transform .35s ease}
+#panel.on{transform:none}
+#panel h2{font:700 26px/1.1 "Libre Caslon Text",Georgia,serif;margin:0 0 2px}
+#panel .x{position:absolute;right:8px;top:8px;border:0;background:none;width:44px;height:44px;font-size:22px;border-radius:10px}
+#panel .lede{color:var(--mute);font-size:13px;margin:0 0 12px}
+.rows{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:14px;padding:10px 0;border-top:1px solid var(--line)}
+.rows dd{margin:0;text-align:right;font-weight:600;white-space:nowrap}.rows dt{color:var(--mute)}
+.plan{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;margin:10px 0 4px}
+.plan button{aspect-ratio:2/5;border:0;border-radius:3px;background:color-mix(in srgb,var(--teal2) 30%,transparent);font-size:10px;padding:0;min-height:0}
+.plan button:hover,.plan button.hot{background:var(--acc);color:#fff}
+.plan .mid{grid-column:1/-1;height:3px;background:var(--line);border-radius:2px}
+#unit{min-height:64px;font-size:13px;color:var(--mute);padding-top:6px}
+#unit b{color:var(--ink);font-size:15px}
+.note{font-size:12px;color:var(--mute);margin:10px 0 0}
+@media(max-width:600px){
+  #title{padding:12px 14px}#title h1{font-size:22px}.figs b{font-size:15px}#title p[data-t]{display:none}.phases button{font-size:11px}
+  #hint{display:none}
+  #panel{left:8px;right:8px;top:auto;bottom:72px;width:auto;max-height:42vh;padding:14px;transform:translateY(calc(100% + 160px))}#panel h2{font-size:21px}.plan button{aspect-ratio:1/1}
+  #bar{bottom:8px;display:grid;grid-template-columns:1fr 1fr;width:calc(100vw - 16px);gap:4px}#bar button{padding:0 8px;font-size:13px;min-height:40px}#panel{bottom:160px}
+}
+</style>
+<aside id="panel" class="card" aria-live="polite">
+  <button class="x" id="close" aria-label="Close">×</button>
+  <h2 id="ptitle">Block 01</h2>
+  <p class="lede" data-t="lede">Single-storey precast block · roof lifted</p>
+  <dl class="rows">
+    <dt data-t="r1">Units</dt><dd>20 × 40 m²</dd>
+    <dt data-t="r2">Unit size</dt><dd>4 × 10 m</dd>
+    <dt data-t="r3">Block area</dt><dd>800 m²</dd>
+    <dt data-t="r4">Build cost</dt><dd data-t="v4">1.2 bn ₮</dd>
+    <dt data-t="r5">Rent, full block</dt><dd data-t="v5">40 M ₮ / mo</dd>
+    <dt data-t="r6">Gross rental yield</dt><dd>40%</dd>
+    <dt data-t="r7">Construction</dt><dd id="pphase"></dd>
+  </dl>
+  <div class="plan" id="plan"></div>
+  <div id="unit" data-t="pick">Hover or tap a unit, in the plan or in 3D.</div>
+  <p class="note" data-t="note">Figures from the Dec 2026 preliminary model: 100% occupancy, before tax and costs. Rent 50,000 ₮/m² per month.</p>
+</aside>
+<nav id="bar" class="card">
+  <button class="pri" id="bOpen" data-t="b1">Open all roofs</button>
+  <button id="bClose" data-t="b2">Close all</button>
+  <button id="bWave" data-t="b3">Play reveal</button>
+  <button id="bSolar" data-t="b5" aria-pressed="true">Solar roof: on</button>
+  <button id="bReset" data-t="b4">Reset view</button>
+</nav>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+{
+const T={
+ en:{h1:'Neo Warehouse Park',sub:'Ulaanbaatar · precast concrete storage units for long-term lease',f1:'blocks',f2:'units',f4:'bn ₮ total',hint:'Click a block to open its roof. Drag to move, right-drag to rotate, scroll to zoom.',loading:'Loading 3D model…',lede:'Single-storey precast block · roof lifted',r1:'Units',r2:'Unit size',r3:'Block area',r4:'Build cost',v4:'1.2 bn ₮',r5:'Rent, full block',v5:'40 M ₮ / mo',r6:'Gross rental yield',pick:'Hover or tap a unit, in the plan or in 3D.',note:'Figures from the Dec 2026 preliminary model: 100% occupancy, before tax and costs. Rent 50,000 ₮/m² per month.',b1:'Open all roofs',b2:'Close all',b3:'Play reveal',b4:'Reset view',ph0:'All phases',ph1:'Phase 1',ph2:'Phase 2',ph3:'Phase 3',r7:'Construction',ftot:'bn ₮ total',fbuild:'bn ₮ build',pn:(k,y,n,c)=>`Phase ${k}, ${y}: ${n} new block${n>1?'s':''}. Built by end of ${y}: ${c} of 56. Later phases shown as outlines.`,pp:(k,y)=>`Phase ${k} · ${y}`,b5:'Solar roof: on',b5off:'Solar roof: off',block:'Block',unit:'Unit',uinfo:'4 × 10 m · 40 m²<br>Rent 2.0 M ₮ / month · 24 M ₮ / year<br>Build cost 60 M ₮',click:'click to open',lang:'MN'},
+ mn:{h1:'Нео агуулахын парк',sub:'Улаанбаатар · угсармал бетон агуулахын урт хугацааны түрээс',f1:'блок',f2:'нэгж',f4:'тэрбум ₮ нийт',hint:'Блок дээр дарж дээврийг нээнэ. Чирж зөөнө, баруун товчоор эргүүлнэ, гүйлгэж томруулна.',loading:'3D загвар ачаалж байна…',lede:'Нэг давхар угсармал блок · дээвэр нээлттэй',r1:'Нэгж',r2:'Нэгжийн хэмжээ',r3:'Блокийн талбай',r4:'Барилгын өртөг',v4:'1.2 тэрбум ₮',r5:'Түрээс, бүтэн блок',v5:'40 сая ₮ / сар',r6:'Нийт түрээсийн өгөөж',pick:'Төлөвлөгөө эсвэл 3D дээрх нэгжийг сонгоно уу.',note:'2026.12-ын урьдчилсан тооцоо: 100% дүүргэлт, татвар ба зардлын өмнө. Түрээс 50,000 ₮/м² сард.',b1:'Бүх дээврийг нээх',b2:'Бүгдийг хаах',b3:'Дараалан нээх',b4:'Харагдацыг сэргээх',ph0:'Бүх үе шат',ph1:'1-р үе шат',ph2:'2-р үе шат',ph3:'3-р үе шат',r7:'Барилгажилт',ftot:'тэрбум ₮ нийт',fbuild:'тэрбум ₮ барилга',pn:(k,y,n,c)=>`${k}-р үе шат, ${y} он: ${n} шинэ блок. ${y} оны эцэст: 56-аас ${c} блок. Дараагийн үе шатууд хүрээгээр харагдана.`,pp:(k,y)=>`${k}-р үе шат · ${y}`,b5:'Нарны хавтан: асаалттай',b5off:'Нарны хавтан: унтраалттай',block:'Блок',unit:'Нэгж',uinfo:'4 × 10 м · 40 м²<br>Түрээс 2.0 сая ₮ / сар · 24 сая ₮ / жил<br>Барилгын өртөг 60 сая ₮',click:'дарж нээнэ',lang:'EN'}};
+let L='en';
+const $=s=>document.querySelector(s);
+const tr=k=>T[L][k];
+function applyLang(){document.documentElement.lang=L;document.querySelectorAll('[data-t]').forEach(e=>{const v=T[L][e.dataset.t];if(typeof v==='string')e.textContent=v});if(typeof setPhase==='function')setPhase(phase,true);$('#lang').textContent=tr('lang');$('#bSolar').textContent=tr(solarOn?'b5':'b5off');if(sel)showPanel(sel)}
+$('#lang').onclick=()=>{L=L==='en'?'mn':'en';applyLang()};
+
+// ---------- scene
+const stage=$('#stage');
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(40,1,1,6000);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.maxPolarAngle=Math.PI*0.47;controls.minDistance=15;controls.maxDistance=1600;
+// hand tool: left-drag moves the site, right-drag rotates, wheel zooms
+controls.mouseButtons={LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.ROTATE,RIGHT:THREE.MOUSE.ROTATE};
+controls.touches={ONE:THREE.TOUCH.PAN,TWO:THREE.TOUCH.DOLLY_ROTATE};
+controls.screenSpacePanning=false;controls.panSpeed=1.1;
+let dragging=false;
+renderer.domElement.addEventListener('pointerdown',()=>{dragging=true;renderer.domElement.style.cursor='grabbing'});
+addEventListener('pointerup',()=>{dragging=false;renderer.domElement.style.cursor='grab'});
+renderer.domElement.style.cursor='grab';
+function zoomBy(f){fly=null;const off=camera.position.clone().sub(controls.target);const d=THREE.MathUtils.clamp(off.length()*f,controls.minDistance,controls.maxDistance);camera.position.copy(controls.target).add(off.setLength(d))}
+scene.add(new THREE.HemisphereLight(0xf4f8ff,0x9a9d9a,1.7));
+const sun=new THREE.DirectionalLight(0xfff2e0,2.6);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.4;
+scene.add(sun,sun.target);
+const dark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+const ground=new THREE.Mesh(new THREE.CircleGeometry(2500,64),new THREE.MeshStandardMaterial({color:dark()?0x1b2629:0xcfd2cc,roughness:1}));
+ground.rotation.x=-Math.PI/2;ground.position.y=-0.05;ground.receiveShadow=true;scene.add(ground);
+new MutationObserver(()=>ground.material.color.set(dark()?0x1b2629:0xcfd2cc)).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+
+// ---------- blocks
+const blocks=[];const pickMeshes=[];const tileMeshes=[];
+let home={pos:new THREE.Vector3(),tgt:new THREE.Vector3()};
+// block-local units are inches; the file already converts the park to metres
+// unit cells in block-local inches (Z up): 10 cells along X, two rows back-to-back along Y
+const XS=[16,177,337,497,657,817,972,1127,1282,1442,1606],ROWS=[[36,410],[425,799]];
+const tileMat=()=>new THREE.MeshStandardMaterial({color:0x2a9d98,roughness:.7,transparent:true,opacity:0,emissive:0x0b5d63,emissiveIntensity:.35});
+const hotMat=new THREE.MeshStandardMaterial({color:0xff6a13,emissive:0xff6a13,emissiveIntensity:.5});
+const tileGeo=new THREE.BoxGeometry(1,1,1);
+// construction phases (block numbers follow the model's block order); split by site area, adjustable here
+const P2=[2,4,5,6,7,8,9,10,11,12,13,14,15,17,18,19,20,21,23,25,26,27,29,32,34,51,52];
+const PH=[null,{y:2027,c:0xff6a13},{y:2028,c:0x0b8f93},{y:2029,c:0x5b5fc7}];
+const P1=41;const phaseOf=n=>n===P1?1:P2.includes(n)?2:3;let phase=0;
+// rooftop solar: 1 × 2 m modules (40 × 78 in), tilted 10°, laid on each roof slab half (local inches, slab top z = 8)
+const wallMat=new THREE.MeshStandardMaterial({color:0x8f959a,roughness:.82,metalness:0});
+const floorMat=new THREE.MeshStandardMaterial({color:0x6f7478,roughness:.9});
+const roofMat=new THREE.MeshStandardMaterial({color:0x80868b,roughness:.85});
+const frameMat=new THREE.MeshStandardMaterial({color:0x3d4246,roughness:.5,metalness:.35});
+// door frames: 10 roller doors per half, 138 in wide, 142 in high (door-local inches)
+const frameGeo=(()=>{const gs=[];const X=[-1457,-1299,-1142,-984,-827,-669,-512,-354,-197,-39];
+  const box=(w,d,h,x,y,z)=>{const g=new THREE.BoxGeometry(w,d,h);g.translate(x,y,z);return g};
+  for(const a of X){const b=a+138;gs.push(box(9,18,152,a+4.5,1,76),box(9,18,152,b-4.5,1,76),box(138,18,10,(a+b)/2,1,147),box(138,6,3,(a+b)/2,1,1.5))}
+  return mergeGeometries(gs)})();
+const doorMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.45,metalness:.05,emissive:0xffffff,emissiveIntensity:.12});
+const pvMat=new THREE.MeshStandardMaterial({color:0x1d3557,roughness:.28,metalness:.55,emissive:0x0a1a33,emissiveIntensity:.25,transparent:true});
+const pvGeo=new THREE.BoxGeometry(78,40,1.6);const PV=[];const solar=[];let solarOn=true;
+{const q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),THREE.MathUtils.degToRad(10)),one=new THREE.Vector3(1,1,1);
+ for(let x=50;x+39<=1560;x+=82)for(let y=40;y<=360;y+=52)PV.push(new THREE.Matrix4().compose(new THREE.Vector3(x,y,15),q,one))}
+
+function setup(root){
+  root.traverse(o=>{
+    if(o.isMesh){o.castShadow=true;o.receiveShadow=true;
+      const m=o.material;if(m&&m.name==='F06_Grassy_Shade'){m.map=null;m.vertexColors=false;m.needsUpdate=true;m.color.set(0xf3f1ec);m.roughness=.88;m.metalness=0}
+      if(m&&m.name==='M03_Pewter_Shine'){m.color.set(0x8f9291);m.roughness=.8;m.metalness=.1}}
+  });
+  // mirrored block halves come in with inverted normals: flip them once per shared geometry
+  root.updateMatrixWorld(true);const flipped=new Map();
+  root.traverse(o=>{if(o.isMesh&&o.matrixWorld.determinant()<0&&o.geometry.attributes.normal){
+    let g=flipped.get(o.geometry);if(!g){g=o.geometry.clone();const n=g.attributes.normal;
+      if(n.normalized||n.array instanceof Int8Array||n.array instanceof Int16Array){const a=new Float32Array(n.count*3);for(let k=0;k<n.count;k++){a[k*3]=-n.getX(k);a[k*3+1]=-n.getY(k);a[k*3+2]=-n.getZ(k)}g.setAttribute('normal',new THREE.BufferAttribute(a,3))}
+      else{for(let k=0;k<n.array.length;k++)n.array[k]=-n.array[k]}
+      flipped.set(o.geometry,g)}
+    o.geometry=g}});
+  const grp=root.getObjectByName('WarehouseBlocks');
+  grp.children.forEach((bn,i)=>{
+    const b={i,node:bn,name:String(i+1).padStart(2,'0'),t:0,target:0,roofs:[],tiles:[],doors:[],delay:0};
+    bn.traverse(o=>{if(o.isMesh){o.userData.block=b;pickMeshes.push(o)}});
+    const pm=pvMat.clone();
+    bn.children.forEach(p=>{
+      if(/_(Wall|Column|Partition)_/.test(p.name))p.traverse(o=>{if(o.isMesh)o.material=wallMat});
+      if(/_Floor_/.test(p.name))p.traverse(o=>{if(o.isMesh)o.material=floorMat});
+      if(/_Roof_/.test(p.name))p.traverse(o=>{if(o.isMesh)o.material=roofMat});
+      if(/_Door_/.test(p.name)){const fr=new THREE.Mesh(frameGeo,frameMat);fr.position.copy(p.position);fr.quaternion.copy(p.quaternion);fr.scale.copy(p.scale);fr.castShadow=true;fr.receiveShadow=true;bn.add(fr);fr.traverse(o=>{o.userData.block=b});pickMeshes.push(fr);p.traverse(o=>{if(o.isMesh)o.material=doorMat});p.userData.z0=p.position.z;p.userData.s0=p.scale.z;b.doors.push(p)}
+      if(/_Roof_/.test(p.name)){p.userData.z0=p.position.z;p.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.transparent=true;o.castShadow=true}});
+        if(p.position.z>180){const pv=new THREE.InstancedMesh(pvGeo,pm,PV.length);PV.forEach((mx,k)=>pv.setMatrixAt(k,mx));pv.receiveShadow=true;pv.userData.pv=1;pv.raycast=()=>{};p.add(pv);solar.push(pv)}
+        b.roofs.push(p)}});
+    // outline box in local inches
+    const box=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1640,850,230)),new THREE.LineBasicMaterial({color:0xff6a13,transparent:true,opacity:0,depthTest:false}));
+    box.position.set(811,417,115);box.renderOrder=5;bn.add(box);b.box=box;
+    // unit tiles
+    let n=0;ROWS.forEach(([y0,y1],r)=>{for(let c=0;c<10;c++){n++;
+      const m=new THREE.Mesh(tileGeo,tileMat());m.scale.set(XS[c+1]-XS[c]-12,y1-y0-10,4);
+      m.position.set((XS[c]+XS[c+1])/2,(y0+y1)/2,23);m.visible=false;
+      m.userData={tile:n,block:b};bn.add(m);b.tiles.push(m);tileMeshes.push(m)}});
+    b.phase=phaseOf(i+1);
+    const pad=new THREE.Mesh(new THREE.BoxGeometry(1760,940,2),new THREE.MeshStandardMaterial({color:PH[b.phase].c,roughness:.9,transparent:true,opacity:.22}));
+    pad.position.set(811,417,-0.4);pad.receiveShadow=true;pad.raycast=()=>{};bn.add(pad);b.pad=pad;
+    const ghost=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1622,834,213)),new THREE.LineBasicMaterial({color:PH[b.phase].c,transparent:true,opacity:.8}));
+    ghost.position.set(811,417,107);ghost.visible=false;ghost.raycast=()=>{};bn.add(ghost);b.ghost=ghost;
+    blocks.push(b);
+  });
+  // center of each block in world
+  scene.updateMatrixWorld(true);
+  blocks.forEach(b=>{b.c=new THREE.Vector3(811,417,100).applyMatrix4(b.node.matrixWorld);b.dir=new THREE.Vector3(1,0,0).transformDirection(b.node.matrixWorld)});
+  const bb=new THREE.Box3().setFromObject(grp),size=bb.getSize(new THREE.Vector3()),ctr=bb.getCenter(new THREE.Vector3());
+  const R=Math.max(size.x,size.z);
+  sun.position.copy(ctr).add(new THREE.Vector3(R*.45,R*.7,R*.35));sun.target.position.copy(ctr);
+  Object.assign(sun.shadow.camera,{left:-R*.75,right:R*.75,top:R*.75,bottom:-R*.75,near:1,far:R*3});sun.shadow.camera.updateProjectionMatrix();
+  ground.position.x=ctr.x;ground.position.z=ctr.z;
+  home.tgt.copy(ctr).setY(0);const far=camera.aspect<1?1.9:1;home.pos.copy(ctr).add(new THREE.Vector3(R*.55*far,R*.62*far,R*.75*far));
+  camera.position.copy(home.pos);controls.target.copy(home.tgt);controls.update();
+  // site groups in the model are kept as-is (landscape, parking, roads)
+}
+
+// ---------- loading
+(async()=>{try{
+  const res=await fetch('park.txt');if(!res.ok)throw new Error('HTTP '+res.status);
+  const tot=+res.headers.get('Content-Length')||7.93e6;const rd=res.body.getReader();const parts=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;
+    $('#lbar').style.width=Math.min(100,got/tot*100)+'%';$('#ltxt').textContent=(got*.75/1e6).toFixed(1)+' / '+(tot*.75/1e6).toFixed(1)+' MB'}
+  const txt=new TextDecoder().decode(await new Blob(parts).arrayBuffer());
+  const bin=atob(txt.trim());const buf=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)buf[k]=bin.charCodeAt(k);
+  new GLTFLoader().parse(buf.buffer,'',g=>{
+    const root=g.scene;scene.add(root);setup(root);
+    $('#load').style.opacity=0;setTimeout(()=>$('#load').remove(),500);
+  },err=>{$('#ltxt').textContent='Could not read the model: '+(err.message||err)});
+}catch(err){$('#ltxt').textContent='Could not load the model: '+err.message}})();
+
+// ---------- interaction
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();let hover=null,hoverTile=null,sel=null,down=null;
+const tip=$('#tip');
+function pick(ev){const r=renderer.domElement.getBoundingClientRect();mouse.set((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1);ray.setFromCamera(mouse,camera);
+  const tv=tileMeshes.filter(m=>m.visible);const ht=ray.intersectObjects(tv,false)[0];
+  const hb=ray.intersectObjects(pickMeshes,false).find(h=>!h.object.userData.block.hidden);
+  if(ht&&(!hb||ht.distance<=hb.distance+2))return{tile:ht.object,block:ht.object.userData.block};
+  return hb&&!hb.object.userData.block.hidden?{block:hb.object.userData.block}:null}
+function setHoverTile(m){if(hoverTile===m)return;if(hoverTile){hoverTile.material=hoverTile.userData.mat;planHot(null)}hoverTile=m;if(m){m.userData.mat=m.material;m.material=hotMat;if(m.userData.block===sel)planHot(m.userData.tile)}}
+function uname(b,n){return b.name+'-'+String(n).padStart(2,'0')}
+renderer.domElement.addEventListener('pointermove',ev=>{
+  const h=pick(ev);const b=h&&h.block;
+  if(hover!==b){hover=b}
+  setHoverTile(h&&h.tile||null);
+  if(h){tip.style.opacity=1;tip.style.left=Math.min(ev.clientX+14,innerWidth-200)+'px';tip.style.top=(ev.clientY+14)+'px';
+    tip.innerHTML=h.tile?`<b>${tr('unit')} ${uname(b,h.tile.userData.tile)}</b> · 40 m²`:`<b>${tr('block')} ${b.name}</b> · ${b.target?'20 × 40 m²':tr('click')}`;
+    if(!dragging)renderer.domElement.style.cursor='pointer'}
+  else{tip.style.opacity=0;if(!dragging)renderer.domElement.style.cursor='grab'}
+  if(h&&h.tile&&h.block===sel)showUnit(h.tile.userData.tile);
+});
+renderer.domElement.addEventListener('pointerleave',()=>{tip.style.opacity=0;hover=null;setHoverTile(null)});
+renderer.domElement.addEventListener('pointerdown',ev=>{down=[ev.clientX,ev.clientY]});
+renderer.domElement.addEventListener('pointerup',ev=>{if(ev.pointerType!=="mouse")tip.style.opacity=0;
+  if(!down||Math.hypot(ev.clientX-down[0],ev.clientY-down[1])>6)return;
+  const h=pick(ev);if(!h)return;
+  if(h.tile&&h.block===sel){showUnit(h.tile.userData.tile);return}
+  select(h.block)});
+
+let fly=null;
+function flyTo(pos,tgt){fly={p0:camera.position.clone(),t0:controls.target.clone(),p1:pos,t1:tgt,s:performance.now()}}
+function select(b){
+  if(sel===b&&b.target){close();return}
+  sel=b;b.target=1;b.delay=0;
+  const side=new THREE.Vector3().crossVectors(b.dir,new THREE.Vector3(0,1,0)).normalize();const f=camera.aspect<1?1.7:1;
+  const tgt=b.c.clone().setY(0);if(camera.aspect<1)tgt.add(side.clone().multiplyScalar(18));
+  flyTo(b.c.clone().add(side.multiplyScalar(46*f)).add(b.dir.clone().multiplyScalar(-22*f)).setY(50*f),tgt);
+  showPanel(b)}
+function close(){if(sel){sel.target=0}sel=null;$('#panel').classList.remove('on')}
+$('#close').onclick=close;
+
+function showPanel(b){$('#ptitle').textContent=tr('block')+' '+b.name;
+  const cells=[];for(let n=1;n<=10;n++)cells.push(`<button data-u="${n}" aria-label="${tr('unit')} ${uname(b,n)}">${n}</button>`);
+  cells.push('<i class="mid"></i>');for(let n=11;n<=20;n++)cells.push(`<button data-u="${n}" aria-label="${tr('unit')} ${uname(b,n)}">${n}</button>`);
+  $('#plan').innerHTML=cells.join('');$('#pphase').textContent=tr('pp')(b.phase,PH[b.phase].y);$('#unit').textContent=tr('pick');$('#panel').classList.add('on')}
+function showUnit(n){if(!sel)return;$('#unit').innerHTML=`<b>${tr('unit')} ${uname(sel,n)}</b><br>${tr('uinfo')}`}
+function planHot(n){document.querySelectorAll('#plan button').forEach(x=>x.classList.toggle('hot',+x.dataset.u===n))}
+$('#plan').addEventListener('pointerover',e=>{const u=+e.target.dataset?.u;if(u&&sel){setHoverTile(sel.tiles[u-1]);showUnit(u)}});
+$('#plan').addEventListener('click',e=>{const u=+e.target.dataset?.u;if(u&&sel){setHoverTile(sel.tiles[u-1]);showUnit(u)}});
+$('#plan').addEventListener('pointerleave',()=>setHoverTile(null));
+
+$('#bOpen').onclick=()=>blocks.forEach(b=>{if(!b.hidden){b.target=1;b.delay=0}});
+const fmt=n=>n.toLocaleString('en-US');
+function setPhase(k,quiet){phase=k;
+  document.querySelectorAll('.phases button').forEach(x=>{const on=+x.dataset.p===k;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});
+  for(const b of blocks){const hide=k>0&&b.phase>k;b.hidden=hide;
+    b.node.children.forEach(c=>{if(c!==b.pad&&c!==b.ghost&&c!==b.box&&!c.userData.tile)c.visible=!hide});
+    if(hide){b.target=0;b.t=0;b.tiles.forEach(m=>m.visible=false)}
+    b.ghost.visible=hide;
+    b.pad.visible=k===0||b.phase===k||hide;b.pad.material.opacity=hide?.18:k===0?.22:.7}
+  if(sel&&sel.hidden)close();
+  const n=k?blocks.filter(b=>b.phase===k).length:56,cum=k?blocks.filter(b=>b.phase<=k).length:56;
+  $('#fB').textContent=n;$('#fU').textContent=fmt(n*20);$('#fA').textContent=fmt(n*800);
+  $('#fC').textContent=k?(n*1.2).toFixed(1).replace(/\.0$/,''):'84.2';$('#fCl').textContent=tr(k?'fbuild':'ftot');
+  $('#pnote').textContent=k?tr('pn')(k,PH[k].y,n,cum):'';
+  if(sel)$('#pphase').textContent=tr('pp')(sel.phase,PH[sel.phase].y)}
+document.querySelector('.phases').addEventListener('click',e=>{const x=e.target.closest('button');if(x)setPhase(+x.dataset.p)});
+$('#bClose').onclick=()=>{blocks.forEach(b=>{b.target=0;b.delay=0});close()};
+$('#bSolar').onclick=()=>{solarOn=!solarOn;solar.forEach(m=>m.visible=solarOn);$('#bSolar').textContent=tr(solarOn?'b5':'b5off');$('#bSolar').setAttribute('aria-pressed',solarOn)};
+$('#bReset').onclick=()=>{close();flyTo(home.pos.clone(),home.tgt.clone())};
+$('#bWave').onclick=()=>{close();const o=home.tgt;const now=performance.now();
+  const sorted=[...blocks].sort((a,b)=>(a.c.x+a.c.z)-(b.c.x+b.c.z));
+  sorted.filter(b=>!b.hidden).forEach((b,k)=>{b.target=0;b.t=0;b.delay=now+k*90;b.target=1})};
+addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+
+// ---------- animation
+const ease=x=>x<.5?2*x*x:1-(-2*x+2)**2/2;let last=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(fly){let k=Math.min(1,(now-fly.s)/1100);const e=ease(k);camera.position.lerpVectors(fly.p0,fly.p1,e);controls.target.lerpVectors(fly.t0,fly.t1,e);if(k===1)fly=null}
+  for(const b of blocks){
+    if(b.delay&&now<b.delay)continue;
+    const goal=b.target;if(b.t!==goal){b.t+=Math.sign(goal-b.t)*dt*1.4;b.t=Math.max(0,Math.min(1,b.t));if(Math.abs(b.t-goal)<.001)b.t=goal}
+    const e=ease(b.t);
+    for(const r of b.roofs){r.position.z=r.userData.z0+e*420;r.traverse(o=>{if(o.isMesh){o.material.opacity=1-e*(o.userData.pv?.92:.88);o.material.depthWrite=e<.5;if(!o.userData.pv)o.castShadow=e<.3}})}
+    // roller doors roll up into a coil at the lintel (door height 142 in), a beat behind the roof
+    const d=ease(Math.max(0,Math.min(1,b.t*1.25-.2))),ds=1-d*.92;
+    for(const r of b.doors){r.scale.z=r.userData.s0*ds;r.position.z=r.userData.z0+142*(1-ds)}
+    for(const m of b.tiles){m.visible=e>.02;if(m.material!==hotMat)m.material.opacity=e*.72}
+    const want=b===sel?1:b===hover?.9:0;b.box.material.opacity+= (want-b.box.material.opacity)*.25;b.box.material.color.set(b===sel?0x0b5d63:0xff6a13);b.box.visible=b.box.material.opacity>.02;
+  }
+  controls.update();renderer.render(scene,camera);requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+
+}
+</script>
+</body>
+</html>

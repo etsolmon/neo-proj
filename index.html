@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neo Projects</title>
+<style>
+:root{--bg:#0f1418;--card:#171e24;--line:rgba(255,255,255,.1);--txt:#e8edf1;--mute:#9aa7b2;--acc:#f2a93b}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:32px 20px}
+header{text-align:center;margin-bottom:36px}
+.mark{display:inline-block;font-size:12px;letter-spacing:3px;text-transform:uppercase;color:var(--acc);margin-bottom:10px}
+h1{margin:0;font-size:clamp(28px,5vw,40px);font-weight:700;letter-spacing:-.5px}
+header p{margin:10px 0 0;color:var(--mute);font-size:15px}
+nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;width:100%;max-width:880px}
+a.p{display:flex;flex-direction:column;gap:10px;padding:24px 22px;background:var(--card);border:1px solid var(--line);border-radius:16px;color:inherit;text-decoration:none;transition:transform .15s,border-color .15s,background .15s}
+a.p:hover,a.p:focus-visible{transform:translateY(-3px);border-color:var(--acc);background:#1c252c;outline:none}
+.n{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.t{font-size:20px;font-weight:650}
+.d{font-size:13.5px;color:var(--mute);line-height:1.5;flex:1}
+.go{font-size:13px;color:var(--acc);font-weight:600}
+footer{margin-top:40px;font-size:12px;color:var(--mute)}
+</style>
+</head>
+<body>
+<header>
+  <div class="mark">Neo Group</div>
+  <h1>Projects</h1>
+  <p>Interactive 3D models. Choose a project to open.</p>
+</header>
+<nav>
+  <a class="p" href="/plant/">
+    <span class="n">01</span><span class="t">NeoPrecast Plant</span>
+    <span class="d">Precast concrete plant — interactive 3D model.</span>
+    <span class="go">Open 3D model →</span>
+  </a>
+  <a class="p" href="/warehouse/">
+    <span class="n">02</span><span class="t">Neo Warehouse Park</span>
+    <span class="d">Warehouse park — interactive 3D model.</span>
+    <span class="go">Open 3D model →</span>
+  </a>
+  <a class="p" href="/bazaar/">
+    <span class="n">03</span><span class="t">Neo Bazaar</span>
+    <span class="d">Neo Bazaar — interactive 3D model.</span>
+    <span class="go">Open 3D model →</span>
+  </a>
+</nav>
+<footer>© Neo Group</footer>
+</body>
+</html>

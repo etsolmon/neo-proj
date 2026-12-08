@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Neo Bazaar 3D (Copy)</title>
+<meta name="claude:search" content="Interactive 3D model of the Neo Bazaar shopping and wholesale district, viewed in the browser. Orbit, zoom and fly between zones such as Moriton Mall, Barilga Store, Pharm House, small malls, wholesale stores, bus terminal, truck parking and a one-way exit tunnel to the highway. Includes a traffic simulation of the exit peak with stress tests, parked cars and trucks, an inside-shops cut-away for the wholesale units, floor buttons that cut the mall open to show pavilion plans per floor, a sun-time slider, layer toggles, clickable buildings with dimensions and an animated drive through the exit tunnel. Similar to an architectural masterplan viewer or digital twin.">
+<style>
+/* VOICE: calm architectural presentation, a model on a studio table
+   IDEA: physical masterplan model under a control-room readout
+   PICTURE: the full-bleed 3D model itself
+   COLOUR/TYPE: steel panel #d5dbe0, black ink, white, alarm red #e8251a; Inter Tight + Inter
+   LAYOUT: canvas fills screen; zone rail left, view bar bottom, info card right */
+:root{color-scheme:light dark;--panel:light-dark(rgba(232,236,239,.92),rgba(22,25,28,.9));--ink:light-dark(#111416,#eef1f3);--mute:light-dark(#566068,#9aa5ad);--line:light-dark(rgba(0,0,0,.12),rgba(255,255,255,.12));--red:#e8251a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#cfd8de;color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+<style>
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.pn{position:fixed;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.18)}
+#head{top:14px;left:14px;padding:12px 16px;display:flex;gap:12px;align-items:center}
+#head h1{font:700 22px/1.05 'Inter Tight',sans-serif;margin:0;letter-spacing:-.01em}
+#head p{margin:2px 0 0;color:var(--mute);font-size:13px}
+#head .dot{width:12px;height:12px;border-radius:3px;background:var(--red);flex:none}
+#zones{top:86px;left:14px;width:250px;max-height:calc(100% - 190px);overflow:auto;padding:8px}
+#zones h2{font:600 13px/1 Inter;color:var(--mute);margin:8px 8px 6px}
+#zt{display:flex;justify-content:space-between;width:100%;border:0;background:none;font:600 13px/1 Inter;color:var(--mute);padding:8px;min-height:32px;cursor:default}#zt span{display:none}
+.pn{z-index:3}#labels{position:relative;z-index:2}
+.z{display:flex;align-items:center;gap:6px;border-radius:10px}
+.z:hover{background:var(--line)}
+.z.on{background:rgba(232,37,26,.12)}
+.z .go{flex:1;display:flex;align-items:center;gap:10px;background:none;border:0;padding:9px 8px;text-align:left;min-height:44px}
+.z .sw{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.7)}
+.z .nm{font-weight:600;font-size:14px;line-height:1.2}
+.z .sb{display:block;font-size:12px;color:var(--mute);font-weight:400}
+.z .eye{width:40px;height:40px;border:0;background:none;border-radius:8px;display:grid;place-items:center;color:var(--mute)}
+.z .eye.off{opacity:.35}
+.lay{display:flex;flex-wrap:wrap;gap:6px;padding:4px 8px 8px}
+.chip{border:1px solid var(--line);background:none;border-radius:999px;padding:7px 12px;font-size:13px;min-height:36px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:transparent}
+</style>
+<canvas id="c"></canvas>
+<div id="head" class="pn"><span class="dot"></span><div><h1>Neo Bazaar</h1><p>Ulaanbaatar · interactive masterplan</p></div></div>
+<style>
+/* zones as one horizontal bar along the top */
+#zones{top:14px;left:var(--zl,320px);right:14px;width:auto;max-height:none;display:flex;align-items:center;gap:4px;padding:6px 8px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+#zones #zt{display:none}
+#zones h2{display:none}
+#zl{display:flex;gap:2px;flex:none}
+.z{flex:none}
+.z .go{padding:6px 8px;min-height:40px;gap:7px}
+.z .nm{font-size:13px;white-space:nowrap}
+.z .sb{display:none}
+.z .eye{width:30px;height:36px}
+.z .eye svg{width:16px;height:16px}
+.lay{display:flex;flex-wrap:nowrap;gap:4px;padding:0 0 0 8px;margin-left:4px;border-left:1px solid var(--line);flex:none}
+.chip{white-space:nowrap;padding:6px 10px;min-height:34px}
+#info{top:80px}
+@media(max-width:760px){
+  #zones,#zones.min{top:62px;left:8px;right:8px;bottom:auto;width:auto;max-height:none}
+  #zones.min #zl,#zones.min .lay{display:flex}
+  #info{top:122px}
+}
+</style>
+<nav id="zones" class="pn" aria-label="Zones"><button id="zt" aria-expanded="true">Zones <span>▾</span></button><div id="zl"></div><h2>Layers</h2><div class="lay" id="layers"></div></nav>
+
+<style>
+#bar{left:50%;transform:translateX(-50%);bottom:14px;padding:8px;display:flex;gap:6px;align-items:center;max-width:calc(100% - 28px);overflow-x:auto;scrollbar-width:none}
+#bar .v{flex:none;border:0;background:none;border-radius:10px;padding:10px 12px;white-space:nowrap;font-weight:500;font-size:14px;min-height:44px}
+#bar .v:hover{background:var(--line)}
+#bar .sep{width:1px;align-self:stretch;background:var(--line);flex:none;margin:4px 2px}
+#bar .act{background:var(--red);color:#fff;font-weight:600}
+#bar .act:hover{background:#c91d13}
+#sun{flex:none;display:flex;align-items:center;gap:8px;padding:0 8px;white-space:nowrap;font-size:13px;color:var(--mute)}
+#sun input{width:120px;accent-color:var(--red)}
+#sun b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums;width:40px}
+</style>
+<div id="bar" class="pn" role="toolbar" aria-label="Views">
+  <button class="v" data-view="overview">Overview</button>
+  <button class="v" data-view="mall">Mall</button>
+  <button class="v" data-view="tunnel">Exit tunnel</button>
+  <button class="v" data-view="street">Street level</button>
+  <span class="sep"></span>
+  <button class="v act" id="ride">▶ Drive the exit</button>
+  <button class="v sim" id="simbtn" aria-pressed="false">Traffic sim</button>
+  <span class="sep"></span>
+  <label id="sun">Sun <input id="t" type="range" min="6" max="20" step="0.25" value="14"><b id="tv">14:00</b></label>
+</div>
+
+<style>
+#info{right:14px;top:14px;width:290px;padding:16px;display:none}
+#info.show{display:block}
+#info h3{font:700 20px/1.1 'Inter Tight',sans-serif;margin:0 30px 6px 0}
+#info p{margin:0 0 10px;color:var(--mute);font-size:14px}
+#info dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:14px}
+#info dt{color:var(--mute)}#info dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+#info .x{position:absolute;top:8px;right:8px;width:36px;height:36px;border:0;background:none;border-radius:8px;font-size:20px;color:var(--mute)}
+#info .tag{display:inline-block;font-size:12px;font-weight:600;padding:3px 8px;border-radius:6px;color:#fff;margin-bottom:8px}
+.lbl{position:fixed;left:0;top:0;pointer-events:auto;transform:translate(-50%,-100%);white-space:nowrap;font:600 13px/1 Inter;color:#111;background:rgba(255,255,255,.94);border-radius:8px;padding:6px 9px;border:0;box-shadow:0 2px 10px rgba(0,0,0,.25);display:flex;align-items:center;gap:6px}
+.lbl::after{content:"";position:absolute;left:50%;bottom:-6px;width:2px;height:6px;background:rgba(255,255,255,.94);transform:translateX(-50%)}
+.lbl i{width:8px;height:8px;border-radius:50%;display:block}
+#labels.hide{display:none}
+.fsw{position:fixed;left:0;top:0;display:flex;align-items:center;gap:4px;padding:5px;background:#111416;border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.35);white-space:nowrap}
+.fsw span{color:#9aa5ad;font:600 12px Inter;padding:0 6px 0 4px}
+.fsw button{border:0;border-radius:8px;background:#2a2f35;color:#fff;font:700 14px Inter;min-width:44px;min-height:40px;padding:0 10px}
+.fsw button:hover{background:#3a4149}.fsw button[aria-pressed=true]{background:#e8251a}.fsw .all{font-weight:500;font-size:13px}
+.lbl.off{visibility:hidden}
+.lbl.sec{font-size:12px;background:rgba(17,20,22,.88);color:#fff}.lbl.sec::after{background:rgba(17,20,22,.88)}
+.leg{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:5px;font-size:13px}.leg li{display:grid;grid-template-columns:12px 1fr auto;gap:8px;align-items:center}.leg i{width:12px;height:12px;border-radius:3px}.leg b{font-weight:600;font-variant-numeric:tabular-nums}
+.pick{display:none}.pick.on{display:flex;gap:10px;align-items:center;background:var(--line);border-radius:10px;padding:8px 10px;margin:0 0 10px}.pick i{width:14px;height:14px;border-radius:4px;flex:none}.pick b{display:block;font-size:14px}.pick span{font-size:13px;color:var(--mute)}
+#info .fine{font-size:12px;margin:10px 0 0}
+#info{max-height:calc(100% - 110px);overflow:auto}
+#bar .sim{background:#111416;color:#fff;font-weight:600}#bar .sim[aria-pressed=true]{background:#2f7de1}
+#sim{right:14px;top:80px;width:410px;max-height:calc(100% - 180px);overflow:auto;padding:14px 16px 16px;display:none;font-size:13px}
+#sim.show{display:block}
+#sim .sh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+#sim h3{font:700 20px/1.1 'Inter Tight',sans-serif;margin:0}#sim .sh p{margin:3px 0 0;color:var(--mute)}
+#sim .x{width:36px;height:36px;border:0;background:none;border-radius:8px;font-size:20px;color:var(--mute)}
+#sim .scn{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0 6px}
+#sim .scn button{border:1px solid var(--line);background:none;border-radius:999px;padding:6px 10px;font-size:12.5px;min-height:32px}
+#sim .scn button[aria-selected=true]{background:var(--ink);color:var(--panel);border-color:transparent}
+#sim .snote{margin:4px 0 10px;color:var(--mute)}
+#sim .ctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#sim .ctl button{border:0;border-radius:10px;padding:8px 14px;min-height:40px;font-weight:600;background:var(--line)}
+#sim .ctl .pp{background:#e8251a;color:#fff}
+#sim .ctl label{margin-left:auto;color:var(--mute);display:flex;gap:6px;align-items:center}
+#sim select{font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+#sim .clk{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:baseline;margin:12px 0 8px}
+#sim .clk span{color:var(--mute)}#sim .clk b{font:700 22px/1 'Inter Tight',sans-serif;font-variant-numeric:tabular-nums;text-align:right}
+#sim .bar{grid-column:1/-1;height:4px;background:var(--line);border-radius:2px;overflow:hidden}#sim .bar i{display:block;height:100%;width:0;background:#e8251a}
+#sim .kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}
+#sim .kp div{background:var(--line);border-radius:10px;padding:7px 8px}#sim .kp span{display:block;color:var(--mute);font-size:11.5px}#sim .kp b{font:700 17px 'Inter Tight',sans-serif;font-variant-numeric:tabular-nums}
+#sim table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#sim th{font-weight:600;color:var(--mute);font-size:11.5px;text-align:right;padding:4px 3px;border-bottom:1px solid var(--line)}#sim th:first-child{text-align:left}
+#sim td{padding:6px 3px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}#sim td:first-child{text-align:left;white-space:normal}
+#sim td i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}#sim td small{color:var(--mute)}
+.los{display:inline-block;min-width:22px;text-align:center;border-radius:5px;padding:1px 4px;font-weight:700;color:#fff;background:#8a939b}
+.losA,.losB{background:#2f9e5b}.losC{background:#8fb04a}.losD{background:#e0a14a}.losE{background:#e0702a}.losF{background:#d23a2a}
+#sim .chart{margin:10px 0}#sim .chart canvas{width:100%;height:120px;display:block}
+#sim .lg{display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:var(--mute)}#sim .lg span::before{content:"";display:inline-block;width:12px;height:3px;background:var(--c);margin-right:5px;vertical-align:middle}#sim .lg em{margin-left:auto}
+#sim .all{width:100%;border:0;border-radius:10px;padding:10px;min-height:44px;font-weight:600;background:#111416;color:#fff;margin:4px 0 8px}
+#sim .cmp td small{display:block;color:var(--mute);font-size:11px;white-space:normal}#sim .cmp td{vertical-align:top}#sim .cmp{font-size:12px}
+.vd{display:inline-block;border-radius:6px;padding:2px 7px;font-weight:700;color:#fff}.vd.ok{background:#2f9e5b}.vd.wa{background:#e0a14a}.vd.bad{background:#d23a2a}
+#sim .cus{margin-top:8px}#sim .cus summary{cursor:pointer;font-weight:600;padding:6px 0}
+#sim .sl{display:grid;gap:8px;margin:6px 0}#sim .sl label{display:grid;gap:2px}#sim .sl span{display:flex;justify-content:space-between;color:var(--mute)}#sim .sl b{color:var(--ink)}
+#sim .sl input{width:100%;accent-color:#e8251a}
+#sim .apply{border:0;border-radius:10px;padding:9px 14px;font-weight:600;background:#e8251a;color:#fff;min-height:40px}
+#sim .fine{font-size:11.5px;color:var(--mute);margin:8px 0 0}
+.lbl.xl{z-index:2}.lbl.xl b{font-weight:700}.lbl.xl.hot{background:#d23a2a;color:#fff}.lbl.xl.hot::after{background:#d23a2a}
+@media(max-width:760px){#sim{left:8px;right:8px;width:auto;top:auto;bottom:140px;max-height:52vh}}
+#mhint{right:78px;bottom:96px;padding:7px 11px;font-size:12px;color:var(--mute);border-radius:10px}#mhint b{color:var(--ink);font-weight:600}
+@media(max-width:760px),(pointer:coarse){#mhint{display:none}}
+#help{right:14px;bottom:84px;padding:10px 12px;font-size:12px;color:var(--mute);max-width:240px}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#cfd8de;z-index:9;transition:opacity .6s}
+#load .b{width:min(340px,80vw)}
+#load h2{font:700 30px/1.05 'Inter Tight',sans-serif;margin:0 0 6px;color:#111416}
+#load p{margin:0 0 14px;color:#566068;font-size:14px}
+#load .tr{height:6px;background:rgba(0,0,0,.1);border-radius:3px;overflow:hidden}
+#load .fl{height:100%;width:0;background:var(--red);transition:width .2s}
+#load small{display:block;margin-top:8px;color:#566068;font-variant-numeric:tabular-nums}
+#ridehud{left:50%;top:14px;transform:translateX(-50%);padding:10px 16px;display:none;font-weight:600;font-size:14px;gap:10px;align-items:center}
+#ridehud.show{display:flex}
+#ridehud span{color:var(--mute);font-weight:500}
+#compass{right:14px;bottom:84px;width:52px;height:52px;border-radius:50%;display:grid;place-items:center}
+#compass svg{width:40px;height:40px}
+@media(max-width:760px){
+  #zones{top:auto;bottom:84px;left:8px;right:8px;width:auto;max-height:34vh}
+  #head{top:8px;left:8px;padding:9px 12px}#head h1{font-size:18px}
+  #info{left:8px;right:8px;top:70px;width:auto}
+  #bar{bottom:8px;left:8px;right:8px;transform:none;max-width:none}
+  #compass{top:8px;bottom:auto;right:8px}
+  #zones.min #zl,#zones.min .lay,#zones.min h2{display:none}
+  #zt{cursor:pointer;font-size:14px;color:var(--ink)}#zt span{display:inline}#zones.min{width:auto;right:auto}
+  #sun input{width:90px}
+  #ride{order:-2}#bar .sep:nth-of-type(1){order:-1}#zt{gap:8px;justify-content:flex-start}
+}
+</style>
+<div id="labels"></div>
+<aside id="info" class="pn" aria-live="polite"><button class="x" aria-label="Close">×</button><div id="ic"></div></aside>
+<div id="mhint" class="pn"><b>Left drag</b> rotate · <b>Hold wheel</b> move · <b>Scroll</b> zoom</div>
+<div id="ridehud" class="pn">One-way exit · <span id="rs">Leaving the bazaar</span></div>
+<div id="compass" class="pn" title="North"><svg viewBox="-20 -20 40 40"><g id="cn"><path d="M0-16 6 0H-6Z" fill="#e8251a"/><path d="M0 16 6 0H-6Z" fill="currentColor" opacity=".35"/></g></svg></div>
+<div id="load"><div class="b"><h2>Neo Bazaar</h2><p>Loading the 3D model…</p><div class="tr"><div class="fl" id="lf"></div></div><small id="lt">Starting</small></div></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+{
+// ---------- zone configuration (model coords, metres; north = -Z) ----------
+const ZONES = [
+  { id:'mall',  name:'Moriton Mall', sub:'Main mall with atrium', col:'#e8251a',
+    groups:[103,104,105,106,133,134,55,56,64,12], at:[-160,26,8],
+    desc:'Moriton Mall: the main 3-floor bazaar building (about 185 × 75 m) with a glazed atrium. Use the 1F / 2F / 3F buttons on the building to cut it open and see the pavilion plan of each floor.' },
+  { id:'small', name:'Small malls', sub:'Satellite retail blocks', col:'#f08a24',
+    groups:[75,52,76,77,78,79,80,81,90], at:[100,30,6],
+    desc:'Retail blocks around the central plaza.' },
+  { id:'barilga', name:'Barilga Store', sub:'Small mall, north-east', col:'#c9733d',
+    groups:[53], at:[100,30,-91],
+    desc:'Barilga Store: the north-east small mall beside the central parking.' },
+  { id:'parking', name:'Car parking', sub:'Car park, roof deck and lots', col:'#2f7de1',
+    groups:[101,54], at:[-160,24,-88],
+    desc:'Visitor car parking between and beside the malls.' },
+  { id:'bus', name:'Bus terminal', sub:'City and intercity buses', col:'#16a37a',
+    groups:[69,70,71,72,73,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,37], at:[30,8,90],
+    desc:'Bus bays and platforms along the highway frontage.' },
+  { id:'whole', name:'Wholesale stores', sub:'Store rows for traders', col:'#8a5cf0',
+    groups:[96,97,102,135,136,137,138,92,93,94,74,86,89,82,83,84,85,87,88,41,42,43,44,45,127,128,129,130,131,132,35,36,13], at:[195,12,30],
+    desc:'Rows of wholesale units with loading fronts, served from the truck yard.' },
+  { id:'truck', name:'Truck parking', sub:'For wholesale deliveries', col:'#6b7680',
+    groups:[48,49,40,2,8,9,14,3,6,7,4,5,143], at:[390,12,-40], box:[262,-118,508,110],
+    desc:'Truck yard and service buildings for the wholesale stores.' },
+  { id:'tunnel', name:'Exit tunnel', sub:'One-way, no traffic light', col:'#111416',
+    groups:[58,59,60,61,62,67,68,10,11], at:[-49,6,150],
+    desc:'One-way exit: cars ramp down south of the bazaar, pass under the highway and merge onto the eastbound lanes on a rising acceleration lane — no crossing, no traffic light.' },
+  { id:'west', name:'Pharm House', sub:'West block', col:'#2fa36b',
+    groups:[140,141,142,46,65,66,139], at:[-326,38,-60],
+    desc:'Pharm House: the buildings on the west road, linked to Moriton Mall by bridges.' },
+];
+const VEHICLES = new Set([2,3,4,5,6,7,8,9,11,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,143]);
+const ROADS = new Set([57,63,47,50,51,58]);
+// tunnel exit route, from the bazaar to the eastbound highway
+const ROUTE = [[-49,0.6,40],[-49,0.6,70],[-49,0.6,90],[-49,-2.2,106],[-49,-4.3,121],[-49,-4.3,150],[-49,-4.3,178],[-44,-4.1,190],[-30,-3.9,196.5],[-8,-3.9,197],[40,-1.6,197],[88,0.9,196.5],[140,1.1,192],[220,1.1,186],[300,1.1,180]];
+
+const $ = s => document.querySelector(s);
+const canvas = $('#c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, powerPreference:'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.82;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+const pm = new THREE.PMREMGenerator(renderer);
+scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.22;
+// sky gradient
+const sky = document.createElement('canvas'); sky.width = 2; sky.height = 256;
+const sg = sky.getContext('2d');
+function paintSky(top, hor){ const g=sg.createLinearGradient(0,0,0,256); g.addColorStop(0,top); g.addColorStop(1,hor); sg.fillStyle=g; sg.fillRect(0,0,2,256); skyTex.needsUpdate=true; }
+const skyTex = new THREE.CanvasTexture(sky); skyTex.colorSpace = THREE.SRGBColorSpace; scene.background = skyTex;
+scene.fog = new THREE.Fog(0xcfd8de, 900, 2600);
+
+const camera = new THREE.PerspectiveCamera(45, 1, 1, 8000);
+camera.position.set(-330, 250, 430);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI * 0.495; controls.minDistance = 8; controls.maxDistance = 2200;
+controls.target.set(40, 0, 0); controls.screenSpacePanning = false;
+// mouse: left = rotate, hold scroll wheel (middle) = grab & pan, right = pan, wheel = zoom toward the cursor
+controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.PAN };
+controls.zoomToCursor = true; controls.panSpeed = 1.1;
+canvas.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); });      // stop the browser's auto-scroll
+canvas.addEventListener('auxclick', e => { if (e.button === 1) e.preventDefault(); });
+canvas.addEventListener('pointerdown', e => { if (e.button === 1 || e.button === 2) canvas.style.cursor = 'grabbing'; });
+addEventListener('pointerup', () => { canvas.style.cursor = ''; });
+
+const hemi = new THREE.HemisphereLight(0xdfeeff, 0x8a8170, 1.1); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff4e2, 2.6); sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6;
+Object.assign(sun.shadow.camera, { left:-620, right:620, top:420, bottom:-420, near:10, far:2600 });
+scene.add(sun, sun.target);
+
+// outer ground beyond the site
+const gShape = new THREE.Shape([new THREE.Vector2(-4000,-4000), new THREE.Vector2(4000,-4000), new THREE.Vector2(4000,4000), new THREE.Vector2(-4000,4000)]);
+gShape.holes.push(new THREE.Path([new THREE.Vector2(-500,280), new THREE.Vector2(503,280), new THREE.Vector2(503,-277), new THREE.Vector2(-500,-277)]));
+const ground = new THREE.Mesh(new THREE.ShapeGeometry(gShape), new THREE.MeshStandardMaterial({ color:0xb7c0a9, roughness:1 }));
+ground.rotation.x = -Math.PI/2; ground.position.y = -0.35; ground.receiveShadow = true; scene.add(ground);
+
+function setSun(h){
+  const f = (h - 6) / 14;                       // 0 sunrise … 1 sunset
+  const el = Math.sin(f * Math.PI) * THREE.MathUtils.degToRad(62) + 0.04;
+  const az = THREE.MathUtils.degToRad(80 + f * 200); // east → south → west
+  const d = 1400;
+  sun.position.set(Math.sin(az)*Math.cos(el)*d, Math.sin(el)*d, -Math.cos(az)*Math.cos(el)*d).add(controls.target.clone().setY(0));
+  sun.target.position.copy(controls.target).setY(0);
+  const low = 1 - Math.min(1, el / 0.5);
+  sun.color.setRGB(1, 0.95 - low*0.3, 0.88 - low*0.5);
+  sun.intensity = 0.5 + Math.min(1, el/0.35) * 2.0;
+  hemi.intensity = 0.45 + Math.min(1, el/0.4) * 0.45;
+  const top = new THREE.Color().lerpColors(new THREE.Color(0x7fa9d6), new THREE.Color(0x3a4f78), low);
+  const hor = new THREE.Color().lerpColors(new THREE.Color(0xdbe6ee), new THREE.Color(0xf2b98a), low*0.9);
+  paintSky('#'+top.getHexString(), '#'+hor.getHexString()); scene.fog.color.copy(hor);
+  $('#tv').textContent = String(Math.floor(h)).padStart(2,'0') + ':' + String(Math.round((h%1)*60)).padStart(2,'0');
+}
+$('#t').addEventListener('input', e => setSun(+e.target.value));
+setSun(14);
+
+// ---------- loading ----------
+const lf = $('#lf'), lt = $('#lt');
+const groupNodes = new Map();   // gi -> Object3D
+const zoneOf = new Map();       // gi -> zone
+ZONES.forEach(z => z.groups.forEach(g => zoneOf.set(g, z)));
+function progress(e){ if(e.total){ lf.style.width = (e.loaded/e.total*100).toFixed(0)+'%'; lt.textContent = (e.loaded/1048576).toFixed(1)+' of '+(e.total/1048576).toFixed(1)+' MB'; } else lt.textContent = (e.loaded/1048576).toFixed(1)+' MB received'; }
+// the model ships as base64 text inside a .js file (the host serves no .glb)
+async function fetchModel(url, size){
+  const res = await fetch(url); if (!res.ok) throw new Error('HTTP ' + res.status);
+  const total = +res.headers.get('Content-Length') || size;
+  const rd = res.body.getReader(), parts = []; let got = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; progress({ loaded:got, total:Math.max(total, got) }); }
+  const txt = new TextDecoder().decode(await new Blob(parts).arrayBuffer());
+  const bin = atob(txt.slice(txt.indexOf('"') + 1, txt.lastIndexOf('"')));
+  const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out.buffer;
+}
+const parse = (L, buf) => new Promise((ok, bad) => L.parse(buf, '', ok, bad));
+async function load(){
+  try { await MeshoptDecoder.ready; const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); return await parse(L, await fetchModel('model.js', 6474191)); }
+  catch(err){ console.warn('compressed model failed, using fallback', err); lt.textContent = 'Switching to the standard model…'; return await parse(new GLTFLoader(), await fetchModel('model-q.js', 12157295)); }
+}
+const gltf = await load();
+const root = gltf.scene; scene.add(root);
+root.traverse(o => {
+  const m = /^g(\d+)$/.exec(o.name); if (m) { groupNodes.set(+m[1], o); o.userData.gi = +m[1]; }
+  if (o.isMesh) {
+    o.castShadow = true; o.receiveShadow = true;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    mats.forEach(mt => { mt.side = THREE.DoubleSide; if (mt.map) mt.map.anisotropy = 4; if (mt.transparent) { mt.depthWrite = false; o.castShadow = false; } });
+  }
+});
+// open the ground above the tunnel ramp and the sunken merge lane
+const CUT = 'if((vWP.x>-54.2&&vWP.x<-44.2&&vWP.z>181.0&&vWP.z<194.2&&vWP.y>-1.0)||(vWP.x>-86.0&&vWP.x<88.3&&vWP.z>193.8&&vWP.z<200.0&&vWP.y>-4.2+max(0.0,vWP.x-(-8.0))*0.052)) discard;';
+for (const g of [57,63,47,50,51,54]) groupNodes.get(g)?.traverse(o => {
+  if (!o.isMesh) return;
+  o.material = [].concat(o.material).map(m => { const c = m.clone(); c.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('void main() {', 'void main() {\n' + CUT);
+  }; c.customProgramCacheKey = () => 'cut'; return c; });
+  if (o.material.length === 1) o.material = o.material[0];
+});
+// ground-ish groups don't need to cast shadows
+for (const g of ROADS) groupNodes.get(g)?.traverse(o => { if (o.isMesh) o.castShadow = false; });
+
+// ---------- zone boxes ----------
+const tmpBox = new THREE.Box3();
+ZONES.forEach(z => {
+  const b = new THREE.Box3();
+  if (z.box) { b.min.set(z.box[0], -2, z.box[1]); b.max.set(z.box[2], 12, z.box[3]); }
+  z.groups.forEach(g => { const n = groupNodes.get(g); if (n && !VEHICLES.has(g)) b.union(tmpBox.setFromObject(n)); });
+  if (b.isEmpty()) z.groups.forEach(g => { const n = groupNodes.get(g); if (n) b.union(tmpBox.setFromObject(n)); });
+  z.bbox = b;
+});
+
+// highlight frame
+const hl = new THREE.Box3Helper(new THREE.Box3(), 0xe8251a); hl.material.depthTest = false; hl.material.transparent = true; hl.renderOrder = 10; hl.visible = false; scene.add(hl);
+
+// ---------- UI: zone list ----------
+const zl = $('#zl');
+const eye = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+zl.innerHTML = ZONES.map(z => `<div class="z" data-z="${z.id}"><button class="go"><span class="sw" style="background:${z.col}"></span><span><span class="nm">${z.name}</span><span class="sb">${z.sub}</span></span></button><button class="eye" aria-label="Show or hide ${z.name}" aria-pressed="true">${eye}</button></div>`).join('');
+zl.querySelectorAll('.z').forEach(row => {
+  const z = ZONES.find(q => q.id === row.dataset.z);
+  row.querySelector('.go').addEventListener('click', () => selectZone(z, true));
+  const e = row.querySelector('.eye');
+  e.addEventListener('click', () => { const on = e.classList.toggle('off'); e.setAttribute('aria-pressed', String(!on)); z.hidden = on; applyVis(); });
+});
+const LAYERS = [ ['labels','Labels',false], ['veh','Vehicles',true], ['shadow','Shadows',true], ['route','Exit route',true] ];
+const layerState = {};
+$('#layers').innerHTML = LAYERS.map(([k,n,v]) => (layerState[k]=v, `<button class="chip" data-l="${k}" aria-pressed="${v}">${n}</button>`)).join('');
+$('#layers').addEventListener('click', e => { const b = e.target.closest('.chip'); if(!b) return; const k=b.dataset.l; layerState[k]=!layerState[k]; b.setAttribute('aria-pressed', layerState[k]); applyLayers(); });
+function applyVis(){ groupNodes.forEach((n, g) => { const z = zoneOf.get(g); n.visible = !(z && z.hidden) && (layerState.veh || !VEHICLES.has(g)); });
+  if (typeof carFleet === 'undefined') return;
+  carFleet.visible = layerState.veh && !PARK.hidden; truckFleet.visible = layerState.veh && !TRK.hidden;
+  if (activeFloor >= 0) MALL_ROOF.forEach(g => { const n = groupNodes.get(g); if (n) n.visible = false; });
+  floors.forEach((f, i) => f.grp.visible = i <= activeFloor && !ZONES[0].hidden);
+  if (typeof syncRoofNames === 'function') syncRoofNames();
+  if (typeof simOn !== 'undefined' && simOn) { carFleet.visible = false; rigFleet.visible = false; hrFleet.visible = false; VEHICLES.forEach(g => { const n = groupNodes.get(g); if (n) n.visible = false; }); }
+  if (typeof whGroup !== 'undefined') { const wz = ZONES.find(z => z.id === 'whole'); whGroup.visible = whActive && !wz.hidden; if (whActive) WH_SAMPLE.forEach(g => { const n = groupNodes.get(g); if (n) n.visible = false; }); } }
+function applyLayers(){ $('#labels').classList.toggle('hide', !layerState.labels); renderer.shadowMap.enabled = layerState.shadow; sun.castShadow = layerState.shadow; scene.traverse(o=>{ if(o.material) [].concat(o.material).forEach(m=>m.needsUpdate=true); }); routeGroup.visible = layerState.route || riding; applyVis(); }
+
+const zonesEl = $('#zones'), zt = $('#zt');
+const placeZones = () => { const h = $('#head').getBoundingClientRect(); document.documentElement.style.setProperty('--zl', (h.right + 10) + 'px'); };
+placeZones(); addEventListener('resize', placeZones); document.fonts?.ready.then(placeZones);
+zt.addEventListener('click', () => { if (innerWidth >= 760) return; const m = zonesEl.classList.toggle('min'); zt.setAttribute('aria-expanded', String(!m)); });
+// ---------- labels ----------
+const labelsEl = $('#labels');
+ZONES.forEach(z => { const b = document.createElement('button'); b.className='lbl'; b.innerHTML = `<i style="background:${z.col}"></i>`; b.append(z.name); b.addEventListener('click', () => selectZone(z, true)); labelsEl.append(b); z.el = b; z.anchor = new THREE.Vector3(...z.at); });
+const pv = new THREE.Vector3();
+function placeLabels(){
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  for (const z of ZONES){
+    pv.copy(z.anchor).project(camera);
+    const vis = pv.z < 1 && Math.abs(pv.x) < 1.1 && Math.abs(pv.y) < 1.1 && !z.hidden;
+    z.el.style.display = vis ? 'flex' : 'none';
+    if (vis) z.el.style.transform = `translate(${(pv.x*.5+.5)*w}px,${(-pv.y*.5+.5)*h}px) translate(-50%,-100%) translate(0,-6px)`;
+  }
+  if (typeof placeFloorUI === 'function') placeFloorUI(w, h);
+  if (typeof placeWholesaleUI === 'function') placeWholesaleUI(w, h);
+}
+
+// ---------- info card ----------
+const info = $('#info'), ic = $('#ic');
+info.querySelector('.x').addEventListener('click', () => { info.classList.remove('show'); hl.visible=false; document.querySelectorAll('.z.on').forEach(r=>r.classList.remove('on')); });
+const f0 = n => Math.round(n).toLocaleString('en-US');
+function showInfo(title, tag, col, desc, box){
+  const s = box.getSize(new THREE.Vector3());
+  ic.innerHTML = `<span class="tag" style="background:${col}"></span><h3></h3><p></p><dl><dt>Width (E–W)</dt><dd>${f0(s.x)} m</dd><dt>Depth (N–S)</dt><dd>${f0(s.z)} m</dd><dt>Height</dt><dd>${f0(Math.max(0,box.max.y))} m</dd><dt>Footprint</dt><dd>${(s.x*s.z/10000).toFixed(2)} ha</dd></dl>`;
+  ic.querySelector('.tag').textContent = tag; ic.querySelector('h3').textContent = title; ic.querySelector('p').textContent = desc;
+  info.classList.add('show');
+  hl.box.copy(box); hl.visible = true;
+}
+function selectZone(z, fly){
+  document.querySelectorAll('.z').forEach(r => r.classList.toggle('on', r.dataset.z === z.id));
+  showInfo(z.name, 'Zone', z.col, z.desc, z.bbox);
+  if (fly) flyToBox(z.bbox);
+}
+
+// ---------- picking ----------
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+let down = null;
+canvas.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
+canvas.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX-down[0], e.clientY-down[1]) > 6 || riding) return;
+  const r = canvas.getBoundingClientRect();
+  mouse.set((e.clientX-r.left)/r.width*2-1, -(e.clientY-r.top)/r.height*2+1);
+  ray.setFromCamera(mouse, camera);
+  if (whActive) {
+    const wh = ray.intersectObject(whGroup, true).find(h => h.object.userData.kind === 'wunit');
+    if (wh) { showWholesale(whUnits[wh.instanceId]); return; }
+  }
+  if (activeFloor >= 0) {
+    const fh = ray.intersectObject(floors[activeFloor].grp, true).find(h => h.object.isInstancedMesh && h.object.userData.items);
+    if (fh) { showFloor(floors[activeFloor], fh.object.userData.items[fh.instanceId]); return; }
+  }
+  const hit = ray.intersectObject(root, true).find(h => { if (!h.object.visible) return false; let o = h.object; while (o && o.userData.gi === undefined) o = o.parent; if (!o) return true; const gi = o.userData.gi; if (activeFloor >= 0 && MALL.includes(gi) && h.point.y > cutPlane.constant) return false; if (whActive && WH_CLIP.includes(gi) && h.point.y > whPlane.constant) return false; return true; });
+  if (!hit) return;
+  let o = hit.object; while (o && o.userData.gi === undefined) o = o.parent;
+  if (!o) return;
+  const gi = o.userData.gi, z = zoneOf.get(gi);
+  if (ROADS.has(gi) && !z) { info.classList.remove('show'); hl.visible=false; return; }
+  const box = new THREE.Box3().setFromObject(o);
+  const kind = VEHICLES.has(gi) ? 'Vehicle' : 'Building / element';
+  showInfo(z ? z.name : 'Site element', kind, z ? z.col : '#6b7680', z ? z.desc : 'Part of the Neo Bazaar site.', box);
+  document.querySelectorAll('.z').forEach(rw => rw.classList.toggle('on', !!z && rw.dataset.z === z.id));
+});
+
+// ---------- camera flights ----------
+let flight = null;
+function flyTo(pos, tgt, ms=1400){ flight = { p0:camera.position.clone(), t0:controls.target.clone(), p1:pos, t1:tgt, start:performance.now(), ms }; }
+function flyToBox(b){
+  const c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3());
+  const r = Math.max(s.x, s.z, s.y*2, 40);
+  const dir = camera.position.clone().sub(controls.target).setY(0).normalize();
+  if (dir.lengthSq() < 0.5) dir.set(-0.5,0,0.85).normalize();
+  flyTo(c.clone().addScaledVector(dir, r*0.95).setY(c.y + r*0.75), c.clone().setY(Math.max(0, c.y*0.5)));
+}
+const VIEWS = {
+  overview: () => flyTo(new THREE.Vector3(-330,250,430), new THREE.Vector3(40,0,0)),
+  mall:     () => flyTo(new THREE.Vector3(-40,45,140), new THREE.Vector3(-160,12,0)),
+  tunnel:   () => flyTo(new THREE.Vector3(30,45,265), new THREE.Vector3(-45,-3,150)),
+  street:   () => flyTo(new THREE.Vector3(60,1.8,60), new THREE.Vector3(-160,10,0)),
+};
+document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => { stopRide(); VIEWS[b.dataset.view](); }));
+
+// ---------- exit route + cars ----------
+const curve = new THREE.CatmullRomCurve3(ROUTE.map(p => new THREE.Vector3(...p)), false, 'centripetal');
+const routeGroup = new THREE.Group(); scene.add(routeGroup);
+const stripeC = document.createElement('canvas'); stripeC.width = 64; stripeC.height = 8;
+const sc = stripeC.getContext('2d'); sc.fillStyle='#e8251a'; sc.fillRect(0,0,64,8); sc.fillStyle='#ffffff'; sc.beginPath(); sc.moveTo(20,0); sc.lineTo(40,4); sc.lineTo(20,8); sc.lineTo(28,8); sc.lineTo(48,4); sc.lineTo(28,0); sc.fill();
+const stripe = new THREE.CanvasTexture(stripeC); stripe.wrapS = THREE.RepeatWrapping; stripe.colorSpace = THREE.SRGBColorSpace;
+stripe.repeat.set(curve.getLength()/8, 1);
+const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 400, 0.75, 6, false), new THREE.MeshBasicMaterial({ map:stripe, depthTest:true }));
+tube.position.y = 0.4; tube.renderOrder = 5; routeGroup.add(tube);
+function makeCar(color){
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.9,0.8,4.4), new THREE.MeshStandardMaterial({ color, roughness:.35, metalness:.4 }));
+  body.position.y = 0.75; const cab = new THREE.Mesh(new THREE.BoxGeometry(1.7,0.65,2.3), new THREE.MeshStandardMaterial({ color:0x1d2630, roughness:.1, metalness:.6 }));
+  cab.position.set(0,1.45,-0.2); g.add(body, cab); g.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); return g;
+}
+const cars = [0xe8251a, 0xf5f5f5, 0x2f7de1, 0x222222, 0xf08a24].map((c,i) => { const m = makeCar(c); m.userData.u = i/5; routeGroup.add(m); return m; });
+const up = new THREE.Vector3(0,1,0), tp = new THREE.Vector3(), tn = new THREE.Vector3();
+function placeCar(m, u){ curve.getPointAt(u, tp); curve.getTangentAt(u, tn); m.position.copy(tp); m.lookAt(tp.clone().sub(tn)); }
+
+let riding = false, rideU = 0;
+const hud = $('#ridehud'), rs = $('#rs');
+$('#ride').addEventListener('click', () => riding ? stopRide() : startRide());
+function startRide(){ riding = true; tube.visible = false; [11,37].forEach(g=>{const n=groupNodes.get(g); if(n) n.visible=false;}); rideU = 0; hud.classList.add('show'); $('#ride').textContent = '■ Stop'; controls.enabled = false; routeGroup.visible = true; info.classList.remove('show'); hl.visible=false; }
+function stopRide(){ if(!riding) return; riding = false; tube.visible = true; applyVis(); hud.classList.remove('show'); $('#ride').textContent = '▶ Drive the exit'; controls.enabled = true; routeGroup.visible = layerState.route;
+  controls.target.copy(curve.getPointAt(Math.min(rideU,1))); camera.position.copy(controls.target).add(new THREE.Vector3(-60,50,60)); }
+
+// ---------- compass ----------
+const cn = $('#cn');
+
+// ---------- parked cars & trucks (generated stalls, 65% occupied) ----------
+const FILL = {"cars":[[-246.6,0,73.4,-0.02,50],[-244.3,0,73.6,0.01,57],[-239.2,0,73.4,-0.01,28],[-234.2,0,73.5,0.03,31],[-231.8,0,73.6,0.01,61],[-229.2,0,73.6,-0.01,44],[-224.3,0,73.4,0,3],[-219.2,0,73.6,-0.03,79],[-216.8,0,73.5,-0.02,35],[-214.3,0,73.5,0.01,51],[-211.8,0,73.5,-0.01,73],[-209.3,0,73.5,0.01,39],[-204.2,0,73.5,0.01,31],[-201.7,0,73.6,-0.01,29],[-199.2,0,73.5,-0.01,3],[-189.2,0,73.4,-0.01,56],[-186.6,0,73.4,0.01,47],[-184.2,0,73.4,0.03,11],[-171.9,0,73.4,-0.03,1],[-169.3,0,73.6,0,8],[-166.7,0,73.4,-0.01,21],[-164.3,0,73.3,0.03,54],[-159.2,0,73.4,0.03,80],[-154.3,0,73.4,0,52],[-141.9,0,73.4,0.03,33],[-134.2,0,73.6,0.03,81],[-129.3,0,73.6,0.02,10],[-126.8,0,73.6,0,60],[-124.2,0,73.5,0.01,34],[-121.8,0,73.7,0.03,50],[-114.2,0,73.4,0,72],[-106.8,0,73.5,-0.02,80],[-104.2,0,73.5,0.01,71],[-99.3,0,73.5,-0.02,43],[-96.8,0,73.5,0,75],[-76.7,0,73.5,0.01,25],[-74.3,0,73.4,-0.02,84],[-246.7,0,84.6,3.12,36],[-244.2,0,84.4,3.14,23],[-241.7,0,84.6,3.13,28],[-239.3,0,84.6,3.17,55],[-234.3,0,84.4,3.15,73],[-231.8,0,84.5,3.15,92],[-226.8,0,84.4,3.11,6],[-224.3,0,84.4,3.17,1],[-219.2,0,84.6,3.16,79],[-216.8,0,84.5,3.14,9],[-214.2,0,84.5,3.15,49],[-204.3,0,84.6,3.17,66],[-201.8,0,84.6,3.15,59],[-191.8,0,84.6,3.12,42],[-186.7,0,84.5,3.14,96],[-184.2,0,84.4,3.15,46],[-181.8,0,84.5,3.13,25],[-176.7,0,84.6,3.12,16],[-171.8,0,84.5,3.11,13],[-166.8,0,84.6,3.15,78],[-164.2,0,84.3,3.16,9],[-159.3,0,84.6,3.17,62],[-156.7,0,84.6,3.16,15],[-154.4,0,84.5,3.13,96],[-151.8,0,84.5,3.15,36],[-149.2,0,84.4,3.15,18],[-136.7,0,84.5,3.16,36],[-121.7,0,84.4,3.12,75],[-116.9,0,84.4,3.17,93],[-111.8,0,84.4,3.14,74],[-109.3,0,84.5,3.13,54],[-106.8,0,84.5,3.14,32],[-101.7,0,84.5,3.15,92],[-89.2,0,84.4,3.12,47],[-86.8,0,84.5,3.13,9],[-84.4,0,84.4,3.13,53],[-81.7,0,84.4,3.12,1],[-74.2,0,84.5,3.14,35],[-244.1,0,89.4,0.01,39],[-241.8,0,89.6,0.01,55],[-234.3,0,89.4,-0.01,8],[-226.7,0,89.6,0.02,81],[-219.2,0,89.5,0.02,65],[-209.2,0,89.6,-0.03,37],[-206.9,0,89.5,0.02,45],[-194.2,0,89.5,-0.01,53],[-189.3,0,89.5,-0.01,24],[-184.3,0,89.5,0,65],[-181.8,0,89.5,0,53],[-179.3,0,89.4,-0.02,42],[-176.7,0,89.5,-0.01,56],[-174.3,0,89.4,-0.03,88],[-171.8,0,89.5,-0.01,69],[-169.2,0,89.4,-0.01,24],[-166.8,0,89.4,0.01,93],[-159.2,0,89.6,-0.02,41],[-151.6,0,89.4,0.03,37],[-149.3,0,89.6,0.02,44],[-146.8,0,89.5,0.02,88],[-136.6,0,89.4,-0.03,55],[-134.2,0,89.6,0.01,45],[-121.8,0,89.5,0,51],[-119.2,0,89.5,0.03,16],[-111.7,0,89.4,-0.01,58],[-109.4,0,89.5,0.02,64],[-106.8,0,89.5,-0.01,26],[-104.4,0,89.5,0,53],[-101.7,0,89.5,0.01,24],[-96.7,0,89.6,0.01,16],[-94.4,0,89.4,-0.03,64],[-89.3,0,89.5,-0.02,78],[-86.7,0,89.4,0.01,76],[-84.2,0,89.6,0.02,80],[-81.8,0,89.4,0.03,88],[-79.2,0,89.6,0.01,14],[-76.8,0,89.5,0.01,87],[-74.3,0,89.6,0.01,49],[-246.6,0,100.7,3.15,42],[-244.2,0,100.4,3.13,17],[-241.8,0,100.7,3.14,66],[-236.8,0,100.4,3.16,45],[-231.8,0,100.5,3.14,13],[-229.2,0,100.5,3.12,66],[-226.8,0,100.4,3.16,20],[-209.2,0,100.5,3.11,25],[-206.9,0,100.5,3.12,27],[-204.2,0,100.4,3.13,36],[-191.8,0,100.5,3.14,10],[-189.2,0,100.6,3.16,19],[-186.6,0,100.6,3.17,44],[-176.7,0,100.6,3.12,93],[-174.2,0,100.6,3.15,29],[-171.8,0,100.6,3.15,33],[-169.1,0,100.3,3.17,85],[-166.7,0,100.6,3.17,55],[-161.7,0,100.4,3.14,79],[-159.3,0,100.4,3.13,12],[-156.8,0,100.6,3.16,52],[-154.2,0,100.5,3.12,20],[-151.9,0,100.4,3.15,88],[-141.8,0,100.5,3.15,89],[-139.3,0,100.5,3.12,7],[-136.7,0,100.5,3.11,67],[-134.3,0,100.6,3.15,0],[-131.6,0,100.4,3.13,68],[-129.3,0,100.4,3.11,57],[-126.6,0,100.4,3.14,46],[-124.2,0,100.5,3.15,65],[-119.3,0,100.5,3.13,51],[-116.7,0,100.5,3.15,37],[-111.9,0,100.5,3.17,84],[-104.2,0,100.5,3.14,14],[-101.9,0,100.5,3.14,96],[-99.3,0,100.4,3.14,3],[-96.7,0,100.5,3.16,81],[-84.2,0,100.5,3.13,29],[-81.8,0,100.4,3.15,94],[-79.4,0,100.4,3.15,94],[-241.7,0,105.4,-0.01,85],[-239.3,0,105.5,0.01,18],[-234.2,0,105.3,-0.03,85],[-229.4,0,105.4,-0.03,57],[-224.3,0,105.6,-0.03,59],[-219.3,0,105.4,0.01,91],[-216.7,0,105.4,0,53],[-214.2,0,105.4,0.01,34],[-209.3,0,105.5,-0.01,31],[-206.6,0,105.6,0.03,3],[-204.3,0,105.5,0,28],[-201.8,0,105.5,0.01,64],[-199.3,0,105.4,-0.02,49],[-184.2,0,105.6,-0.02,62],[-181.7,0,105.5,0.03,38],[-179.2,0,105.6,0.01,16],[-176.8,0,105.6,0.01,70],[-174.3,0,105.5,0.03,80],[-161.7,0,105.6,0.01,24],[-159.2,0,105.5,-0.02,9],[-154.3,0,105.4,0.02,22],[-151.7,0,105.6,0.01,1],[-141.7,0,105.5,-0.02,20],[-139.3,0,105.7,0.01,47],[-136.8,0,105.4,0.03,1],[-134.2,0,105.4,0.03,62],[-131.7,0,105.5,0.03,76],[-129.2,0,105.5,-0.01,34],[-126.7,0,105.5,-0.01,16],[-121.7,0,105.4,0,61],[-116.9,0,105.6,0.02,93],[-114.2,0,105.5,0.01,52],[-111.7,0,105.6,0.01,61],[-101.7,0,105.5,0.03,60],[-96.7,0,105.5,-0.03,82],[-94.3,0,105.4,-0.03,86],[-89.2,0,105.6,-0.02,55],[-86.9,0,105.6,0.02,58],[-76.7,0,105.5,0.03,57],[-17.6,0,-23.5,3.14,37],[-15.3,0,-23.4,3.16,83],[-12.7,0,-23.5,3.17,82],[-10.3,0,-23.6,3.13,30],[-7.8,0,-23.5,3.16,52],[-2.8,0,-23.4,3.13,0],[-0.2,0,-23.5,3.13,27],[2.3,0,-23.4,3.12,44],[4.8,0,-23.5,3.15,50],[7.3,0,-23.6,3.14,36],[9.8,0,-23.5,3.11,78],[12.4,0,-23.5,3.13,18],[14.7,0,-23.4,3.13,12],[17.2,0,-23.4,3.15,60],[24.7,0,-23.5,3.12,63],[27.2,0,-23.4,3.15,9],[29.8,0,-23.4,3.15,27],[34.8,0,-23.4,3.15,10],[39.8,0,-23.5,3.17,7],[44.8,0,-23.4,3.12,18],[52.2,0,-23.5,3.15,11],[54.8,0,-23.5,3.12,12],[57.1,0,-23.5,3.13,31],[59.8,0,-23.5,3.16,85],[64.8,0,-23.4,3.15,68],[67.4,0,-23.6,3.16,94],[69.8,0,-23.5,3.15,94],[74.8,0,-23.4,3.15,3],[-15.3,0,-12.4,0.01,83],[-12.7,0,-12.5,-0.01,67],[-10.2,0,-12.6,0.02,85],[-7.7,0,-12.4,0.02,82],[-5.3,0,-12.6,0.01,51],[-2.7,0,-12.5,-0.03,39],[-0.2,0,-12.7,-0.01,37],[2.2,0,-12.4,-0.02,5],[14.7,0,-12.5,-0.03,54],[22.2,0,-12.5,-0.01,11],[29.6,0,-12.5,-0.02,62],[37.4,0,-12.6,0.01,84],[42.2,0,-12.4,0,39],[44.7,0,-12.6,-0.02,51],[49.9,0,-12.5,-0.01,85],[52.3,0,-12.6,-0.01,16],[54.7,0,-12.6,0.03,9],[57.3,0,-12.5,0.01,24],[59.9,0,-12.4,-0.01,20],[64.8,0,-12.4,-0.01,36],[-15.3,0,-7.6,3.14,76],[-12.6,0,-7.4,3.16,51],[-10.2,0,-7.5,3.16,9],[-7.6,0,-7.4,3.16,88],[-2.8,0,-7.5,3.13,5],[-0.4,0,-7.6,3.13,14],[2.3,0,-7.4,3.12,7],[4.7,0,-7.4,3.14,63],[7.2,0,-7.6,3.13,95],[12.2,0,-7.6,3.13,73],[14.7,0,-7.6,3.15,11],[17.3,0,-7.5,3.12,15],[19.8,0,-7.5,3.17,67],[24.7,0,-7.6,3.12,4],[29.7,0,-7.4,3.15,81],[37.2,0,-7.5,3.12,8],[47.1,0,-7.6,3.13,31],[52.3,0,-7.4,3.17,65],[59.8,0,-7.5,3.16,58],[62.2,0,-7.5,3.14,0],[64.7,0,-7.6,3.16,39],[67.3,0,-7.6,3.12,82],[74.7,0,-7.5,3.12,61],[-15.3,0,3.4,-0.01,62],[-10.4,0,3.6,-0.03,28],[-7.9,0,3.6,0.01,34],[-2.8,0,3.6,0.02,2],[2.3,0,3.6,0.02,62],[12.4,0,3.6,0.02,13],[14.9,0,3.5,0.01,18],[19.6,0,3.4,0.03,73],[22.3,0,3.4,0.01,79],[24.8,0,3.5,-0.01,38],[27.3,0,3.6,0.02,92],[29.8,0,3.5,-0.03,32],[34.8,0,3.6,-0.01,17],[37.2,0,3.6,0.01,50],[39.9,0,3.5,-0.02,16],[47.3,0,3.4,0.01,51],[49.7,0,3.6,0.03,82],[52.4,0,3.6,-0.02,26],[54.8,0,3.5,0.02,64],[59.7,0,3.5,-0.02,54],[64.8,0,3.5,0.02,11],[67.3,0,3.4,-0.02,71],[74.8,0,3.6,0.03,14],[-17.7,0,8.6,3.14,25],[-15.2,0,8.5,3.16,47],[-12.8,0,8.4,3.14,90],[-7.7,0,8.6,3.13,57],[-0.1,0,8.4,3.12,9],[4.9,0,8.6,3.16,44],[7.3,0,8.6,3.16,50],[12.3,0,8.5,3.13,70],[17.4,0,8.5,3.12,83],[22.2,0,8.4,3.15,2],[24.6,0,8.6,3.11,60],[27.1,0,8.5,3.14,16],[34.8,0,8.4,3.17,38],[37.3,0,8.6,3.16,18],[42.3,0,8.5,3.14,9],[47.2,0,8.6,3.17,15],[52.3,0,8.6,3.13,42],[57.3,0,8.6,3.14,74],[62.2,0,8.6,3.17,85],[64.8,0,8.5,3.15,92],[67.2,0,8.5,3.12,92],[69.8,0,8.4,3.14,53],[72.3,0,8.4,3.15,63],[74.7,0,8.4,3.14,34],[-12.7,0,19.6,-0.01,87],[-7.6,0,19.5,-0.01,59],[-0.3,0,19.4,-0.01,4],[4.6,0,19.5,0.01,63],[12.3,0,19.6,0.03,91],[14.8,0,19.5,0,17],[17.3,0,19.4,-0.02,71],[19.7,0,19.5,-0.01,75],[22.3,0,19.4,-0.01,73],[24.7,0,19.6,0.01,35],[27.1,0,19.6,0.02,12],[29.7,0,19.4,0.03,66],[34.7,0,19.6,0.02,73],[37.3,0,19.5,0.03,55],[44.8,0,19.4,0.01,7],[47.3,0,19.6,-0.01,18],[52.2,0,19.6,0.02,83],[54.7,0,19.6,0.03,93],[62.3,0,19.5,0.01,86],[64.8,0,19.6,0.03,43],[67.2,0,19.6,-0.02,29],[74.6,0,19.5,0.03,78],[-15.2,0,24.4,3.16,35],[-12.6,0,24.4,3.16,30],[-10.3,0,24.5,3.12,14],[-5.3,0,24.5,3.14,46],[-0.2,0,24.6,3.17,58],[4.7,0,24.5,3.12,87],[7.2,0,24.6,3.16,36],[9.6,0,24.4,3.15,18],[12.3,0,24.6,3.13,67],[14.7,0,24.4,3.13,93],[17.3,0,24.6,3.14,76],[24.6,0,24.6,3.13,8],[29.6,0,24.6,3.15,15],[37.3,0,24.6,3.12,22],[39.7,0,24.5,3.16,1],[42.2,0,24.4,3.12,64],[44.6,0,24.4,3.12,45],[47.3,0,24.6,3.14,18],[49.8,0,24.4,3.14,55],[52.3,0,24.5,3.13,7],[54.9,0,24.5,3.15,23],[57.3,0,24.5,3.17,38],[59.8,0,24.6,3.16,46],[64.7,0,24.4,3.13,87],[67.3,0,24.5,3.17,96],[69.8,0,24.4,3.16,90],[72.2,0,24.6,3.12,39],[74.8,0,24.5,3.12,36],[-17.8,0,35.5,0.02,48],[-15.2,0,35.4,0.02,8],[-10.3,0,35.6,-0.03,37],[-7.7,0,35.6,-0.03,20],[-5.2,0,35.5,0.01,74],[-2.7,0,35.5,0,31],[7.3,0,35.6,-0.02,36],[12.4,0,35.5,-0.03,53],[17.3,0,35.5,-0.01,33],[19.8,0,35.6,0.03,43],[22.2,0,35.4,0.01,67],[27.2,0,35.4,0.01,22],[29.8,0,35.6,0.03,72],[39.9,0,35.6,-0.02,48],[44.8,0,35.6,0,86],[47.2,0,35.4,0.02,96],[49.7,0,35.4,-0.01,76],[54.7,0,35.6,0.02,85],[57.1,0,35.6,0.03,89],[59.7,0,35.6,-0.02,38],[62.2,0,35.5,0.01,50],[64.7,0,35.6,-0.02,52],[67.1,0,35.6,-0.01,14],[69.6,0,35.4,0,46],[72.2,0,35.5,0.02,58],[74.7,0,35.6,-0.02,62],[14.8,0,-112.5,0,44],[17.1,0,-112.5,0.01,74],[19.8,0,-112.4,-0.02,5],[22.3,0,-112.4,-0.02,4],[24.6,0,-112.6,-0.01,86],[27.3,0,-112.4,0,29],[29.7,0,-112.5,-0.01,76],[37.2,0,-112.4,0.01,11],[39.8,0,-112.6,0.03,10],[42.1,0,-112.6,0,51],[44.8,0,-112.5,0,30],[47.3,0,-112.6,-0.03,66],[52.3,0,-112.5,-0.03,29],[54.8,0,-112.4,-0.01,48],[64.7,0,-112.5,0.03,7],[67.3,0,-112.7,0.02,10],[69.7,0,-112.5,-0.03,90],[72.4,0,-112.6,0.01,58],[12.2,0,-101.5,3.14,62],[14.7,0,-101.6,3.16,86],[17.3,0,-101.4,3.13,25],[22.2,0,-101.6,3.16,7],[27.3,0,-101.4,3.16,17],[34.8,0,-101.5,3.15,69],[44.8,0,-101.4,3.17,39],[47.3,0,-101.6,3.12,94],[49.7,0,-101.4,3.15,21],[67.3,0,-101.6,3.15,67],[69.7,0,-101.6,3.14,7],[74.8,0,-101.5,3.12,85],[77.3,0,-101.4,3.17,46],[19.9,0,-96.5,-0.01,48],[22.2,0,-96.6,-0.01,1],[24.7,0,-96.5,-0.01,19],[27.3,0,-96.4,0.02,18],[32.2,0,-96.5,0.02,33],[37.3,0,-96.4,-0.01,70],[44.9,0,-96.6,0.02,2],[52.3,0,-96.5,-0.02,72],[54.9,0,-96.4,0,37],[57.3,0,-96.6,0.03,92],[59.6,0,-96.4,0.01,54],[67.3,0,-96.5,-0.02,2],[74.7,0,-96.4,-0.01,56],[12.1,0,-85.5,3.13,19],[19.7,0,-85.5,3.12,83],[22.1,0,-85.6,3.14,39],[24.7,0,-85.3,3.15,48],[27.3,0,-85.6,3.16,35],[32.1,0,-85.4,3.12,22],[34.8,0,-85.5,3.14,47],[37.2,0,-85.4,3.14,94],[42.2,0,-85.6,3.15,24],[44.6,0,-85.5,3.17,72],[47.3,0,-85.5,3.15,21],[49.7,0,-85.5,3.16,55],[52.3,0,-85.4,3.13,22],[54.9,0,-85.6,3.11,66],[57.2,0,-85.5,3.13,61],[59.9,0,-85.5,3.12,20],[64.7,0,-85.6,3.16,26],[67.3,0,-85.5,3.16,60],[69.6,0,-85.4,3.13,76],[72.3,0,-85.6,3.13,77],[74.7,0,-85.5,3.13,55],[12.3,0,-80.5,-0.01,43],[14.9,0,-80.3,-0.01,77],[17.2,0,-80.6,-0.03,66],[19.7,0,-80.6,0,60],[24.8,0,-80.6,-0.03,57],[27.3,0,-80.5,0.02,90],[32.3,0,-80.4,0.01,61],[37.3,0,-80.4,-0.01,51],[42.3,0,-80.6,0,11],[47.2,0,-80.5,0,39],[49.8,0,-80.4,-0.02,18],[54.9,0,-80.5,-0.01,69],[67.1,0,-80.5,0,47],[69.8,0,-80.4,0.03,76],[72.2,0,-80.6,0.01,93],[74.8,0,-80.4,-0.01,28],[12.3,0,-69.6,3.15,4],[17.4,0,-69.5,3.12,87],[19.9,0,-69.4,3.14,66],[29.6,0,-69.5,3.16,17],[34.7,0,-69.4,3.12,61],[37.4,0,-69.5,3.12,75],[42.2,0,-69.6,3.17,64],[44.6,0,-69.6,3.15,84],[47.3,0,-69.5,3.16,69],[52.3,0,-69.5,3.15,20],[57.4,0,-69.6,3.16,25],[59.6,0,-69.4,3.14,28],[72.1,0,-69.4,3.13,91],[74.8,0,-69.6,3.12,16],[-247.7,19,-109.9,0.01,72],[-247.9,15,-110.1,-0.01,6],[-247.7,11,-109.9,-0.01,84],[-247.8,7,-109.9,-0.01,46],[-245.1,19,-110.1,0,6],[-245.3,15,-110,-0.01,34],[-242.7,15,-110,-0.01,76],[-242.7,11,-110,-0.01,74],[-242.7,7,-110,0.01,85],[-240.3,19,-109.9,-0.01,65],[-240.3,11,-110,0.02,23],[-240.2,7,-109.9,-0.03,31],[-237.8,19,-110,0.01,42],[-237.8,15,-110,-0.02,37],[-237.7,7,-110,-0.03,9],[-235.2,19,-110.1,-0.01,57],[-235.3,15,-109.9,0.01,67],[-235.2,11,-110.1,-0.02,25],[-235.2,7,-110,0.02,8],[-232.7,11.06,-110,-0.01,14],[-232.7,7.06,-110.1,-0.02,48],[-215.3,19,-110.1,0,24],[-215.2,15,-109.9,0,19],[-212.9,19,-110,-0.01,62],[-212.9,11,-110,0,94],[-210.2,19,-110,-0.03,28],[-210.3,15,-109.9,0,27],[-210.2,11,-109.9,0.03,95],[-207.7,19,-110.1,0.03,79],[-207.7,15,-110,-0.02,5],[-207.8,11,-110,-0.03,61],[-202.8,19,-110,-0.02,12],[-202.9,15,-109.9,-0.02,88],[-200.2,11,-110,0.02,87],[-195.1,15,-109.9,0.01,90],[-195.2,7,-110,-0.03,82],[-192.8,19,-110,0.01,14],[-192.6,15,-110,0.03,3],[-192.8,11,-110.1,-0.01,35],[-190.4,19,-110,-0.03,75],[-187.8,11,-110,0,72],[-187.9,7,-110.1,-0.02,38],[-185.2,19,-110,-0.02,2],[-185.2,15,-110.1,0.02,60],[-185.2,11,-110.1,0.01,78],[-185.3,7,-110.2,0.02,0],[-182.6,19,-110,0,26],[-180.2,11,-110.1,-0.01,79],[-177.8,11,-109.9,0,57],[-177.8,7,-110.1,-0.03,89],[-175.4,15,-110,-0.01,91],[-172.7,15,-109.9,0.01,1],[-172.7,11,-110,-0.01,34],[-170.2,19,-110.1,-0.01,35],[-170.3,15,-110,0.03,88],[-170.3,7,-110,0.02,76],[-167.7,7,-109.9,-0.02,68],[-165.1,19,-109.9,0.01,46],[-165.3,15,-110,0.02,49],[-165.2,11,-110,-0.02,18],[-165.4,7,-110.1,-0.01,10],[-162.7,19,-110.1,-0.03,72],[-162.9,15,-110,0.01,42],[-162.7,7,-110,0,0],[-160.2,19,-110.1,0.01,46],[-160.4,15,-109.9,0.02,45],[-160.4,11,-110.1,-0.01,71],[-160.3,7,-109.9,-0.01,67],[-157.6,15,-110,0,19],[-157.7,11,-109.9,-0.02,43],[-155.2,19,-110,0.03,75],[-155.4,11,-110.1,0.01,84],[-152.8,19,-109.9,0,46],[-152.8,7,-109.9,-0.03,53],[-150.2,19,-110.1,-0.01,48],[-150.2,15,-110.1,-0.02,90],[-150.3,11,-110,0,64],[-150.3,7,-110,0,90],[-147.8,19,-109.9,-0.03,78],[-147.7,11,-110,0.01,23],[-147.8,7,-110,0.01,34],[-142.8,7,-109.9,-0.01,24],[-140.3,19,-110,-0.03,45],[-140.2,15,-110.1,0.02,61],[-140.2,11,-110.1,-0.01,96],[-137.6,15,-110.1,0.02,5],[-137.8,11,-110,0.01,8],[-135.3,19,-109.9,0,86],[-135.2,7,-110.1,-0.03,32],[-132.6,19,-110.1,0.01,85],[-132.8,15,-110,-0.02,88],[-132.8,7,-110.1,-0.03,81],[-130.3,19,-110.1,-0.02,96],[-130.1,11,-110.1,-0.02,38],[-130.3,7,-109.9,0.02,73],[-125.3,19,-110.1,-0.02,27],[-125.2,11,-109.9,0.02,38],[-125.2,7,-110.1,0.02,11],[-122.9,19,-109.9,0.03,49],[-122.8,11,-110,-0.01,2],[-120.2,19,-109.9,-0.01,49],[-120.1,15,-110,-0.03,25],[-117.7,19,-109.8,0,17],[-117.7,15,-110,-0.01,29],[-115.2,19,-110.1,0.01,10],[-115.2,15,-110,-0.03,29],[-115.3,11,-110.1,-0.02,8],[-112.7,15,-110,-0.03,69],[-112.7,11,-110.1,-0.01,67],[-110.2,19,-109.9,-0.02,66],[-110.3,15,-110,0,44],[-110.2,11,-110.1,-0.03,94],[-107.7,19,-110,0.02,38],[-87.6,19,-109.9,0,0],[-87.9,11,-109.9,0,70],[-87.9,7,-110,-0.03,83],[-85.2,7,-110,-0.03,7],[-82.8,15,-109.9,0.01,87],[-82.7,7,-110,0.01,57],[-80.2,19,-109.9,0.02,75],[-80.4,15,-110.1,0.01,95],[-80.3,11,-110,-0.01,11],[-80.4,7,-110.1,-0.01,63],[-77.7,11,-109.9,0.03,31],[-77.7,7,-110,-0.02,57],[-75.1,19,-110,0,5],[-75.2,11,-109.9,-0.03,59],[-75.3,7,-110,0,38],[-247.8,11,-99.2,3.15,19],[-247.7,7,-99,3.15,9],[-245.3,11,-99,3.15,69],[-245.3,7,-99,3.13,23],[-242.7,15,-98.8,3.17,67],[-242.8,11,-98.9,3.12,12],[-242.8,7,-99.1,3.17,43],[-240.3,19,-99.2,3.17,29],[-240.3,11,-99.1,3.14,83],[-237.9,19,-99,3.17,4],[-237.8,15,-99,3.13,83],[-235.2,19,-99.1,3.15,25],[-235.3,15,-98.9,3.13,2],[-235.2,11,-99.1,3.13,16],[-235.3,7,-99,3.13,3],[-232.8,7,-99.1,3.13,46],[-230.3,19,-99.1,3.12,72],[-230.3,11,-98.9,3.13,77],[-227.9,19,-98.9,3.13,8],[-227.8,11,-99.1,3.14,69],[-225.4,19,-99.1,3.15,23],[-225.2,7,-99.1,3.12,1],[-222.7,15,-99,3.12,58],[-222.7,7,-99,3.15,52],[-220.2,11,-98.9,3.11,33],[-220.2,7,-99,3.14,50],[-217.7,19,-99,3.12,3],[-217.8,15,-98.9,3.14,25],[-217.8,11,-99,3.17,65],[-217.8,7,-99,3.15,66],[-215.2,19,-99,3.16,84],[-215.3,11,-99.1,3.16,68],[-215.3,7,-99.1,3.12,62],[-212.6,19,-99,3.13,53],[-212.7,15,-99,3.16,15],[-212.6,11,-98.9,3.13,12],[-210.2,19,-98.9,3.14,78],[-207.7,19,-98.9,3.11,28],[-207.7,15,-99.1,3.17,39],[-207.8,7,-99.1,3.11,8],[-205.2,19,-99.1,3.17,21],[-205.2,15,-99.1,3.15,10],[-205.3,11,-99.1,3.16,62],[-205.3,7,-98.9,3.12,36],[-202.7,19,-99,3.14,12],[-202.7,15,-99,3.13,65],[-202.7,11,-98.9,3.14,67],[-202.9,7,-99.1,3.15,40],[-200.3,19,-99,3.13,67],[-200.2,11,-99,3.16,56],[-195.3,19,-99.1,3.13,64],[-195.2,15,-99,3.13,51],[-195.1,11,-99,3.13,35],[-195.3,7,-98.9,3.15,0],[-192.7,19,-99,3.15,23],[-192.8,15,-99,3.16,57],[-192.7,7,-98.9,3.15,19],[-190.1,7,-99.1,3.13,20],[-187.7,11,-99.1,3.13,37],[-187.8,7,-99.1,3.17,58],[-185.3,19,-99,3.12,3],[-185.2,15,-99.1,3.12,96],[-185.4,11,-99,3.15,41],[-182.7,19,-99.1,3.15,68],[-182.9,15,-99,3.12,70],[-182.7,7,-98.9,3.17,73],[-180.3,19,-98.9,3.14,62],[-180.2,15,-99,3.15,52],[-180.3,11,-99.1,3.15,21],[-180.2,7,-99.1,3.12,91],[-177.7,19,-98.9,3.13,5],[-177.7,15,-99,3.17,49],[-177.6,11,-98.9,3.13,3],[-177.7,7,-98.9,3.14,1],[-175.3,19,-99,3.15,31],[-175.3,15,-99.1,3.14,27],[-175.3,11,-99,3.13,9],[-175.3,7,-99,3.17,5],[-172.8,19,-99.1,3.15,5],[-172.8,15,-99,3.15,70],[-172.8,11,-99,3.14,9],[-172.8,7,-99.1,3.12,86],[-170.3,19,-99.2,3.15,66],[-170.1,15,-99,3.14,65],[-167.6,11,-99.2,3.16,60],[-165.2,19,-98.9,3.14,50],[-165.2,15,-99.1,3.13,71],[-165.1,11,-99.1,3.12,10],[-162.7,11,-99.1,3.12,49],[-162.8,7,-98.9,3.15,33],[-160.3,15,-98.9,3.17,57],[-160.2,11,-99,3.15,85],[-157.7,19,-98.9,3.15,27],[-157.7,15,-99.1,3.14,7],[-157.6,11,-98.9,3.13,75],[-157.7,7,-98.9,3.16,28],[-155.2,15,-99.1,3.15,56],[-155.1,11,-99.1,3.17,28],[-152.7,19,-99.1,3.13,78],[-152.7,11,-98.9,3.16,88],[-152.9,7,-98.9,3.13,6],[-150.2,15,-99,3.13,44],[-150.2,11,-98.9,3.11,59],[-150.3,7,-98.9,3.12,12],[-147.9,19,-98.9,3.11,44],[-147.7,15,-99.1,3.12,93],[-147.7,11,-99.1,3.13,10],[-147.8,7,-98.9,3.17,20],[-142.8,19,-98.9,3.13,54],[-142.7,15,-99,3.11,39],[-142.7,11,-98.9,3.15,50],[-142.6,7,-99.1,3.17,4],[-140.2,19,-99.1,3.14,66],[-140.2,11,-99.1,3.13,57],[-137.8,19,-99,3.16,49],[-137.6,15,-99,3.14,64],[-137.8,11,-99,3.16,0],[-137.7,7,-99.1,3.17,20],[-135.3,19,-99.1,3.13,74],[-135.3,15,-99.1,3.11,1],[-135.2,11,-99.2,3.14,45],[-135.2,7,-99.1,3.12,63],[-132.7,19,-99.1,3.14,0],[-132.8,11,-99,3.14,1],[-132.7,7,-99.1,3.13,21],[-130.1,19,-99,3.17,60],[-130.2,11,-99,3.15,84],[-127.8,19,-98.9,3.14,33],[-127.8,15,-98.9,3.12,58],[-127.8,11,-98.9,3.16,80],[-127.7,7,-98.9,3.13,87],[-125.2,19,-99.1,3.13,8],[-125.2,15,-98.9,3.11,91],[-125.1,11,-98.9,3.15,53],[-125.2,7,-98.9,3.15,28],[-122.6,19,-98.9,3.16,2],[-122.7,15,-99,3.15,31],[-122.7,11,-99,3.15,63],[-122.7,7,-99,3.12,79],[-120.3,19,-99,3.16,13],[-120.3,15,-99.1,3.15,64],[-117.7,19,-99,3.14,49],[-117.8,11,-98.9,3.15,3],[-117.9,7,-99,3.16,91],[-115.2,19,-98.9,3.13,60],[-115.1,15,-99.1,3.13,30],[-115.2,11,-99,3.15,29],[-112.8,11,-99,3.17,24],[-110.2,19,-99.1,3.16,3],[-110.3,11,-99,3.15,15],[-110.4,7,-99,3.16,43],[-107.7,15,-99,3.14,32],[-107.9,7,-98.9,3.12,28],[-105.3,19,-98.9,3.13,86],[-105.3,15,-99,3.16,69],[-105.4,7,-98.8,3.17,12],[-102.7,15,-99,3.14,27],[-102.7,7,-99,3.11,1],[-100.3,11,-99.1,3.14,74],[-97.7,19,-99,3.15,60],[-97.7,15,-99,3.12,0],[-97.7,11,-99,3.14,87],[-97.8,7,-99.1,3.15,55],[-95.3,19,-98.9,3.17,48],[-95.2,15,-99,3.15,51],[-95.4,11,-99,3.13,16],[-95.2,7,-98.9,3.16,47],[-90.2,19,-99,3.12,24],[-90.2,15,-99,3.15,95],[-90.2,11,-99,3.14,9],[-87.7,19,-99.1,3.16,66],[-87.9,15,-98.9,3.15,70],[-87.7,11,-99.1,3.14,74],[-87.8,7,-99.1,3.13,17],[-85.2,19,-99,3.16,7],[-85.2,11,-99,3.17,96],[-85.2,7,-99.1,3.16,33],[-82.7,19,-99,3.14,37],[-82.8,15,-98.9,3.12,51],[-82.8,11,-99,3.12,29],[-82.7,7,-99,3.15,59],[-80.2,19,-98.9,3.17,67],[-80.4,11,-99.1,3.17,76],[-80.3,7,-98.9,3.15,25],[-77.7,19,-99.1,3.17,28],[-77.7,11,-98.9,3.15,56],[-75.3,15,-99,3.13,18],[-75.1,11,-99,3.11,23],[-75.2,7,-99,3.13,80],[-247.6,19,-94,-0.03,67],[-247.7,11,-94.1,-0.01,30],[-247.7,7,-94.1,0.02,46],[-245.2,15,-94,-0.03,76],[-245.3,11,-94.1,-0.02,96],[-242.8,15,-93.8,0.03,27],[-242.7,7,-94,-0.03,88],[-240.1,19,-94,0.01,14],[-240.3,15,-94,0.03,23],[-240.2,11,-94,0.01,31],[-240.4,7,-93.9,0.02,25],[-237.6,15,-94.1,0,92],[-237.7,11,-94.1,0.03,68],[-237.7,7,-94.2,-0.03,11],[-235.2,15,-94,-0.01,24],[-232.7,15,-93.9,-0.03,4],[-230.3,11,-94,0,82],[-230.3,7,-93.9,0.01,36],[-227.8,19,-94.1,-0.01,39],[-227.7,15,-93.9,-0.03,57],[-227.8,11,-94.1,0,96],[-227.8,7,-94,-0.01,62],[-222.8,19,-94,-0.02,81],[-222.8,15,-94,0,76],[-222.7,11,-94,-0.01,0],[-220.2,19,-94.1,0.02,22],[-220.3,15,-93.9,0,92],[-220.2,7,-94,-0.03,10],[-217.6,19,-94,0.02,75],[-217.9,11,-93.9,0,9],[-217.8,7,-94.1,0.03,89],[-215.2,15,-94.1,0.01,14],[-212.9,19,-94.1,-0.02,20],[-212.8,11,-93.9,0.01,17],[-212.8,7,-94,0.02,88],[-210.3,15,-94.1,-0.03,1],[-210.1,11,-94,-0.01,89],[-210.3,7,-94,-0.01,28],[-207.8,19,-94.1,0.02,18],[-207.6,15,-94,-0.01,62],[-207.8,7,-94,0,28],[-205.3,19,-94,0.01,15],[-205.2,15,-94.2,-0.01,93],[-205.2,11,-94,0.01,44],[-205.3,7,-94,-0.01,56],[-202.6,19,-93.9,0.01,44],[-202.8,15,-94,0.01,88],[-202.6,11,-94.1,-0.02,80],[-200.1,19,-93.9,0.02,22],[-200.2,15,-94.1,0,76],[-200.3,11,-94.1,0.02,31],[-195.3,19,-94,0.01,80],[-195.2,15,-93.9,0.03,19],[-192.7,19,-94,-0.01,93],[-192.7,11,-94.1,0,23],[-192.7,7,-93.9,-0.01,9],[-190.2,15,-93.9,0.03,1],[-190.3,11,-93.9,0,35],[-187.8,19,-94,0.01,13],[-187.8,7,-94.1,0,66],[-185.2,15,-94.1,-0.02,15],[-185.2,7,-94,0,69],[-182.8,19,-94.1,-0.01,61],[-182.8,15,-93.9,-0.02,37],[-182.8,11,-94,0.02,75],[-182.8,7,-94,0,29],[-180.3,19,-93.9,0.01,40],[-180.3,11,-93.8,0,45],[-180.3,7,-94,-0.01,61],[-177.7,19,-94,-0.02,12],[-177.7,15,-94.1,0,25],[-177.7,11,-94.1,0,20],[-177.7,7,-94,0.02,7],[-175.3,19,-94.1,-0.01,33],[-175.2,15,-93.9,-0.02,72],[-175.3,11,-94,0.02,19],[-175.3,7,-94,-0.02,39],[-172.6,19,-93.9,-0.01,45],[-172.8,15,-93.9,0.01,13],[-172.7,11,-94.1,0.03,95],[-172.8,7,-94,0.01,1],[-170.4,19,-93.9,-0.02,25],[-170.3,7,-94,-0.01,12],[-167.7,19,-94,0,65],[-165.3,19,-94,0,22],[-165.3,7,-93.8,0,49],[-162.7,19,-94.1,0.03,73],[-162.7,15,-94.1,0.03,19],[-160.3,15,-93.9,0.03,1],[-160.3,11,-94,0,54],[-160.2,7,-94,-0.03,31],[-157.7,19,-93.9,0.02,17],[-157.7,15,-93.9,-0.01,39],[-157.8,11,-94.1,-0.01,31],[-157.7,7,-94,-0.03,27],[-155.2,19,-94.1,-0.01,47],[-155.2,15,-93.9,0,47],[-152.8,19,-94.1,0,36],[-152.7,15,-94,0.01,53],[-152.9,7,-94,-0.02,76],[-150.4,15,-94,0.01,72],[-150.2,11,-94.1,-0.02,36],[-150.3,7,-94,0.02,83],[-147.8,15,-94.1,0.03,91],[-147.8,11,-93.8,0.02,46],[-142.7,15,-94,-0.02,93],[-142.8,7,-93.9,0.02,16],[-140.2,19,-94,0,35],[-140.3,15,-94.1,0,31],[-137.9,19,-94.1,-0.01,74],[-137.7,11,-94.1,-0.01,27],[-135.1,15,-94.1,0.02,95],[-135.3,7,-94.1,0.01,83],[-132.8,19,-94,-0.01,62],[-132.7,15,-94.1,0.02,23],[-132.8,11,-93.9,0.01,84],[-130.4,19,-94.1,-0.01,59],[-130.3,7,-93.9,-0.01,55],[-127.7,19,-94,0,60],[-127.8,11,-94,0.01,63],[-127.8,7,-93.9,0,55],[-125.3,15,-94,0.02,76],[-125.2,11,-94,0,92],[-125.1,7,-94,-0.01,37],[-122.8,19,-93.9,-0.02,95],[-122.8,7,-93.9,0.02,61],[-120.1,19,-93.9,0.02,47],[-120.3,15,-94.1,0.03,22],[-120.2,7,-93.9,-0.02,83],[-117.8,19,-94.1,0,10],[-117.7,11,-94.1,0.03,92],[-117.7,7,-94,0,41],[-115.3,19,-93.9,-0.01,39],[-115.2,7,-93.9,0,8],[-112.7,15,-94,-0.03,73],[-112.8,7,-94,0.01,19],[-110.3,15,-94,-0.03,31],[-110.2,11,-93.8,0.01,71],[-107.8,15,-93.9,0.02,79],[-107.7,7,-93.9,-0.01,76],[-105.4,19,-94,0.01,27],[-105.2,15,-93.9,0.02,20],[-105.2,7,-93.9,-0.01,52],[-102.8,11,-93.9,-0.01,74],[-102.8,7,-94.1,-0.02,49],[-100.2,15,-93.9,0,26],[-100.2,11,-94,0.01,10],[-100.3,7,-93.9,-0.02,86],[-95.3,15,-94,0.02,78],[-95.2,7,-93.9,0,71],[-90.1,19,-93.9,0.01,96],[-90.3,11,-94,-0.02,60],[-90.3,7,-93.9,0,33],[-87.7,19,-94.1,0.02,87],[-87.8,15,-94,0.01,21],[-87.8,11,-94,0.02,92],[-87.9,7,-93.9,0.02,75],[-85.3,15,-94,0.02,82],[-85.2,11,-94,-0.01,57],[-82.7,19,-94,-0.03,49],[-82.8,15,-94,0.02,35],[-82.8,7,-94,0.03,1],[-80.2,19,-93.9,-0.01,20],[-80.3,15,-94.1,0.02,59],[-80.3,11,-94.1,0.01,70],[-80.3,7,-93.9,-0.02,36],[-77.8,19,-93.9,0.02,71],[-77.8,15,-93.9,0.01,78],[-77.8,11,-94,-0.01,73],[-75.3,19,-94,0.01,68],[-75.3,15,-94.1,-0.02,19],[-75.3,11,-93.9,0,58],[-247.7,19,-83,3.15,87],[-247.7,15,-83,3.15,91],[-247.6,11,-83,3.15,62],[-247.7,7,-83,3.15,94],[-245.2,15,-83,3.12,35],[-245.3,11,-82.9,3.17,74],[-245.3,7,-83,3.13,77],[-242.8,15,-83,3.15,44],[-242.8,11,-83.1,3.13,25],[-242.7,7,-82.9,3.13,67],[-240.2,15,-83.1,3.15,7],[-240.2,11,-83.1,3.15,54],[-240.3,7,-83.1,3.14,84],[-237.6,19,-82.9,3.16,0],[-237.7,11,-83.1,3.12,40],[-237.7,7,-83,3.15,18],[-235.2,15,-83.1,3.17,50],[-235.3,11,-83.1,3.15,52],[-235.3,7,-83.1,3.15,11],[-232.8,11,-82.9,3.12,68],[-232.7,7,-82.9,3.12,7],[-230.3,15,-83.1,3.16,56],[-230.2,11,-82.9,3.13,73],[-227.9,19,-83,3.15,19],[-227.7,15,-83,3.15,60],[-227.9,11,-83.1,3.12,42],[-227.8,7,-82.9,3.17,56],[-225.2,7,-83,3.11,49],[-222.8,19,-82.9,3.14,59],[-222.8,15,-82.9,3.16,68],[-220.2,19,-83,3.11,6],[-220.2,15,-82.9,3.12,69],[-220.3,11,-83.2,3.14,15],[-220.3,7,-83.1,3.15,26],[-217.8,19,-83,3.14,72],[-217.9,11,-83,3.15,79],[-217.8,7,-83.1,3.13,54],[-212.6,19,-82.9,3.12,41],[-212.8,15,-83,3.12,60],[-212.7,11,-83,3.16,51],[-212.9,7,-82.9,3.15,89],[-210.2,15,-83,3.15,45],[-210.3,7,-83,3.12,87],[-207.8,11,-83.1,3.13,29],[-205.2,19,-82.9,3.12,26],[-205.3,15,-83.1,3.15,85],[-205.2,11,-83.1,3.15,70],[-205.2,7,-83.1,3.12,25],[-202.8,19,-83.1,3.13,92],[-202.8,15,-83,3.16,12],[-200.4,7,-83.1,3.13,7],[-195.2,19,-83.1,3.16,20],[-195.1,11,-83,3.12,50],[-195.3,7,-83,3.16,23],[-192.7,11,-82.9,3.16,36],[-192.8,7,-83,3.13,54],[-190.3,15,-83.1,3.15,24],[-190.4,11,-83,3.15,86],[-190.2,7,-82.9,3.15,87],[-187.7,15,-83,3.13,40],[-187.7,11,-83.1,3.13,57],[-187.7,7,-83,3.13,20],[-185.2,19,-82.9,3.15,4],[-185.3,11,-83,3.14,5],[-182.8,19,-83,3.13,87],[-182.7,7,-82.9,3.13,55],[-180.3,11,-82.9,3.16,55],[-180.3,7,-83,3.13,37],[-177.7,11,-83,3.12,27],[-177.7,7,-83,3.13,7],[-175.2,19,-82.9,3.12,90],[-175.2,15,-83,3.17,80],[-175.2,11,-83.1,3.14,19],[-175.3,7,-83,3.13,92],[-172.7,15,-83,3.12,85],[-172.8,7,-83,3.15,4],[-170.2,15,-83,3.17,95],[-170.3,7,-82.9,3.14,74],[-167.7,15,-83.1,3.15,62],[-167.9,11,-82.9,3.14,88],[-165.2,15,-83,3.11,20],[-162.7,19,-83.1,3.13,29],[-162.9,15,-83.1,3.16,53],[-162.8,11,-83,3.17,38],[-162.7,7,-82.9,3.13,46],[-160.3,19,-83.1,3.13,21],[-160.3,11,-83,3.13,82],[-160.2,7,-83,3.12,61],[-157.7,11,-83.1,3.14,84],[-155.3,19,-83.1,3.13,38],[-155.3,15,-83.1,3.14,5],[-155.2,11,-83.1,3.14,54],[-155.2,7,-83.1,3.15,91],[-152.6,11,-82.9,3.16,61],[-150.1,11,-83,3.17,2],[-150.3,7,-83,3.12,68],[-147.6,19,-83.1,3.13,83],[-147.8,15,-83,3.14,21],[-147.8,11,-82.9,3.15,59],[-142.8,19,-83,3.13,88],[-142.8,15,-82.9,3.14,46],[-142.8,11,-83.1,3.15,14],[-140.2,19,-83.1,3.13,72],[-140.3,15,-82.9,3.13,37],[-140.2,7,-82.9,3.12,15],[-137.7,19,-82.9,3.16,95],[-137.7,15,-82.9,3.12,57],[-137.9,11,-82.8,3.15,65],[-137.8,7,-82.9,3.13,23],[-135.4,7,-83,3.14,16],[-132.7,15,-83,3.15,65],[-132.7,11,-83,3.11,69],[-132.8,7,-82.9,3.14,61],[-130.3,19,-82.9,3.13,23],[-130.4,15,-83.1,3.13,95],[-130.3,11,-83,3.14,78],[-130.2,7,-83.1,3.15,60],[-127.7,19,-83,3.12,37],[-127.8,15,-82.9,3.14,17],[-127.9,11,-83,3.16,15],[-127.8,7,-83.1,3.17,40],[-125.2,19,-82.9,3.12,12],[-125.2,15,-82.9,3.12,66],[-125.2,11,-83,3.17,48],[-122.7,19,-83.1,3.13,10],[-122.7,15,-83,3.13,21],[-122.7,11,-82.9,3.13,68],[-122.8,7,-83,3.15,41],[-120.1,19,-83,3.14,39],[-120.2,15,-83,3.13,16],[-120.3,11,-83,3.15,60],[-120.2,7,-83.1,3.15,17],[-117.9,19,-82.8,3.15,63],[-117.8,15,-83.1,3.13,95],[-115.3,15,-83,3.16,70],[-115.3,11,-83.1,3.14,95],[-115.4,7,-82.9,3.13,95],[-112.7,19,-83.1,3.16,67],[-112.8,7,-83,3.14,43],[-110.4,15,-83,3.17,79],[-110.2,7,-83,3.12,20],[-107.8,19,-82.9,3.14,28],[-107.8,15,-83.1,3.14,70],[-107.7,11,-82.9,3.15,13],[-107.7,7,-82.9,3.13,94],[-105.4,19,-83.1,3.14,41],[-105.2,7,-83.1,3.13,48],[-102.7,15,-83.1,3.13,58],[-102.7,11,-83.1,3.12,83],[-102.8,7,-83,3.15,27],[-100.2,19,-83.1,3.15,18],[-100.3,11,-83.1,3.13,8],[-100.2,7,-82.9,3.16,2],[-97.8,19,-83,3.13,85],[-97.7,11,-82.9,3.16,26],[-97.7,7,-83.1,3.11,43],[-95.1,11,-82.9,3.16,88],[-95.3,7,-82.9,3.12,16],[-90.3,11,-83.1,3.14,94],[-90.3,7,-83,3.14,33],[-87.8,19,-83.1,3.15,36],[-87.7,15,-83.1,3.13,8],[-87.7,11,-82.9,3.17,83],[-87.8,7,-83,3.15,73],[-85.4,19,-83.1,3.13,95],[-85.3,11,-83,3.13,60],[-85.2,7,-83,3.15,21],[-82.8,15,-83.1,3.12,45],[-82.8,11,-83.1,3.16,53],[-82.7,7,-83,3.12,68],[-80.2,19,-83,3.12,48],[-80.3,7,-83,3.13,15],[-77.6,11,-83.1,3.15,32],[-77.8,7,-83.2,3.13,83],[-75.2,19,-83.1,3.13,24],[-75.2,15,-82.9,3.16,70],[-75.3,11,-82.9,3.12,96],[-75.3,7,-83,3.15,74],[-247.6,19,-77.9,0,55],[-247.7,15,-78,0.03,14],[-247.7,11,-77.9,0.01,82],[-247.7,7,-78,0,12],[-245.2,15,-77.9,-0.03,94],[-245.3,11,-78.2,-0.03,39],[-245.2,7,-78,0,17],[-242.7,19,-78.1,0.01,73],[-242.8,11,-78.1,0.01,75],[-242.7,7,-77.9,0,60],[-240.2,19,-77.9,0.02,32],[-240.1,15,-78,0.01,31],[-240.2,11,-78,0,61],[-237.7,19,-78,-0.03,41],[-237.7,15,-78,-0.03,40],[-237.8,11,-78,-0.01,51],[-235.2,19,-77.9,0.01,38],[-235.2,11,-77.9,-0.01,33],[-235.1,7,-78.1,-0.02,10],[-232.7,19,-78.1,0.01,42],[-232.7,15,-78.1,-0.01,76],[-232.7,7,-77.9,0.03,35],[-230.2,19,-77.9,0,37],[-230.3,15,-78.1,-0.02,11],[-230.4,11,-78,0.02,93],[-230.3,7,-77.9,0.01,72],[-227.7,11,-77.9,0.01,85],[-227.7,7,-77.9,-0.02,78],[-225.3,19,-77.9,0.03,46],[-225.2,11,-78.1,0,51],[-225.4,7,-78.1,-0.03,15],[-222.8,11,-78,-0.03,46],[-220.1,15,-78,0.02,57],[-217.7,11,-78,-0.01,46],[-215.3,11,-78.1,-0.03,43],[-215.2,7,-78,0.03,69],[-212.7,19,-78.1,-0.02,62],[-212.8,11,-78.1,0,35],[-212.7,7,-78.1,-0.01,28],[-210.3,19,-78.1,-0.01,52],[-210.3,15,-78.1,-0.01,6],[-207.7,19,-77.9,0,53],[-207.6,15,-78,-0.03,20],[-207.7,11,-78,-0.01,5],[-205.3,19,-77.9,0.01,15],[-205.4,15,-78.1,-0.02,50],[-205.3,7,-78,0,67],[-202.6,15,-78.1,-0.01,93],[-202.8,7,-78,-0.02,2],[-200.2,19,-78.1,0.02,29],[-200.2,15,-78.1,0.01,79],[-200.2,7,-78.1,-0.02,29],[-195.3,19,-78,0.03,84],[-195.3,15,-77.9,0,94],[-195.2,11,-77.9,0.03,81],[-195.2,7,-78,-0.02,13],[-192.8,19,-78,0.01,48],[-192.8,11,-78,-0.02,47],[-190.2,15,-77.8,-0.02,60],[-190.4,11,-78.1,-0.02,6],[-190.3,7,-78,0.01,55],[-187.7,19,-78.1,0.01,35],[-187.8,15,-78,-0.03,14],[-187.8,11,-78.1,0.02,47],[-187.8,7,-78,-0.03,33],[-185.1,19,-77.9,-0.02,42],[-185.2,15,-77.9,0.01,3],[-185.2,11,-78,0,38],[-185.2,7,-78.1,-0.02,82],[-182.7,15,-78,-0.03,65],[-182.8,7,-78.1,0.03,81],[-180.3,19,-78.1,0,83],[-180.3,11,-77.9,0,2],[-177.8,11,-78.1,0.03,73],[-177.8,7,-78.1,-0.01,65],[-175.3,19,-78.1,0,1],[-175.2,15,-77.9,-0.02,40],[-175.3,7,-77.9,-0.01,14],[-172.8,19,-78.1,-0.01,24],[-172.8,11,-77.8,-0.01,24],[-172.9,7,-77.9,-0.02,24],[-170.1,19,-78,0.02,51],[-170.2,11,-78,0.01,79],[-170.2,7,-78,-0.02,54],[-167.9,15,-78,-0.02,78],[-167.6,7,-78.1,-0.01,79],[-165.4,19,-78.1,0.01,79],[-165.4,11,-77.9,0,90],[-165.4,7,-78,-0.02,6],[-162.8,19,-77.9,0.01,65],[-162.8,15,-78,0,27],[-162.6,11,-78,0.02,33],[-162.6,7,-78,-0.03,2],[-160.3,19,-78.1,-0.01,77],[-160.2,15,-78,0.02,34],[-157.7,15,-77.9,0.02,20],[-155.2,19,-77.9,0.01,86],[-155.2,15,-78.1,-0.02,23],[-155.1,11,-78,0,25],[-152.8,15,-78,-0.01,35],[-152.8,7,-78,-0.01,10],[-150.3,15,-78,0.01,86],[-150.3,11,-78.1,0.01,35],[-150.3,7,-77.9,0.02,88],[-147.7,19,-78,-0.02,56],[-147.8,15,-77.9,0,55],[-147.8,7,-78.1,0.02,65],[-142.8,19,-78,0.02,93],[-142.8,15,-78,0,34],[-142.9,11,-77.9,-0.01,3],[-140.3,19,-78,0,67],[-140.3,11,-77.9,-0.01,66],[-140.3,7,-78,0.02,58],[-137.8,11,-78.1,0.01,50],[-137.8,7,-77.9,0,56],[-135.2,19,-77.9,0.01,92],[-135.2,15,-78,-0.02,94],[-135.2,7,-78.1,0.03,64],[-132.7,19,-78,-0.02,88],[-132.8,11,-78,-0.03,51],[-130.3,15,-78.1,-0.01,84],[-130.2,11,-78,-0.01,38],[-130.3,7,-78.1,0.01,8],[-127.7,19,-78,0,55],[-127.8,11,-78,-0.02,19],[-127.7,7,-78,0.01,9],[-125.2,11,-78.1,-0.01,27],[-125.4,7,-78,0,48],[-122.8,15,-78,-0.02,23],[-122.9,11,-77.9,0,23],[-120.2,19,-78.1,-0.02,23],[-120.2,15,-77.9,-0.01,48],[-120.3,11,-78,0.01,5],[-120.3,7,-78.1,0,71],[-117.7,15,-77.9,0,37],[-115.2,19,-78,0.01,48],[-115.2,15,-78,0,13],[-112.9,19,-78,-0.03,21],[-112.8,15,-78.1,0.03,20],[-112.7,11,-78.1,0.02,92],[-110.2,19,-77.9,0.02,87],[-110.2,15,-77.9,-0.01,91],[-110.1,11,-78.1,0.01,38],[-110.2,7,-77.9,-0.02,59],[-107.8,11,-77.9,-0.03,95],[-107.8,7,-77.8,-0.03,57],[-105.3,15,-78,0.01,56],[-105.4,11,-77.9,0.03,16],[-102.8,19,-78,-0.01,49],[-102.7,15,-77.9,-0.03,22],[-102.8,11,-77.9,0.02,62],[-102.7,7,-77.9,0,13],[-100.2,19,-77.9,-0.02,28],[-100.3,15,-78,0.03,29],[-100.2,11,-78,0,66],[-97.8,19,-77.9,0.02,40],[-97.6,11,-78,0.02,35],[-95.3,11,-78,-0.01,95],[-95.3,7,-78,0,22],[-90.2,15,-78,0.03,49],[-90.2,7,-77.9,-0.02,44],[-87.7,15,-78.1,0.02,92],[-87.6,11,-78.1,-0.02,26],[-85.2,19,-78,0.01,52],[-85.4,11,-78.1,-0.01,45],[-85.2,7,-78,0.01,94],[-82.7,19,-77.9,-0.02,94],[-82.7,15,-78,-0.02,9],[-82.7,11,-78,-0.03,51],[-82.7,7,-78,0.03,56],[-80.3,15,-77.9,0.01,96],[-80.2,11,-78,0.03,95],[-80.3,7,-78.1,0.01,87],[-77.9,19,-78,0.01,28],[-77.8,15,-77.9,0,50],[-77.7,11,-78.1,-0.02,15],[-75.3,11,-78,-0.02,20],[-247.7,15,-67.2,3.14,22],[-245.3,19,-67,3.13,78],[-245.3,15,-66.9,3.17,86],[-245.3,7,-67.1,3.12,43],[-242.8,19,-66.9,3.14,80],[-242.7,7,-67,3.17,24],[-240.3,15,-67.1,3.14,92],[-240.3,11,-66.9,3.17,72],[-237.8,19,-67.1,3.14,82],[-237.8,15,-66.9,3.11,20],[-237.7,11,-67,3.15,47],[-237.8,7,-67,3.17,33],[-235.3,19,-67,3.12,33],[-235.1,15,-66.9,3.13,3],[-235.3,11,-67.1,3.14,4],[-230.3,19,-67,3.15,57],[-230.2,15,-66.9,3.15,82],[-227.7,19,-67,3.16,32],[-227.6,15,-67.1,3.13,21],[-227.8,11,-67,3.16,72],[-227.8,7,-66.9,3.15,10],[-225.4,7,-67.1,3.15,24],[-222.7,19,-67,3.14,35],[-222.7,15,-67.1,3.16,53],[-222.8,11,-66.9,3.15,51],[-222.7,7,-67,3.16,65],[-220.2,19,-67.1,3.17,23],[-220.2,15,-67,3.17,45],[-220.3,11,-66.9,3.14,15],[-217.7,11,-67,3.12,88],[-217.8,7,-67,3.12,93],[-207.8,19,-67,3.14,50],[-207.8,11,-66.9,3.13,70],[-205.4,15,-67,3.17,58],[-205.2,11,-66.9,3.13,70],[-202.9,19,-67,3.11,80],[-202.8,11,-67.1,3.17,81],[-200.1,15,-67.1,3.12,75],[-195.1,19,-67.1,3.13,35],[-195.2,15,-66.9,3.16,26],[-195.3,11,-67,3.14,12],[-192.7,19,-66.9,3.16,59],[-192.8,11,-66.9,3.15,18],[-192.7,7,-66.9,3.15,36],[-190.3,19,-67.1,3.17,33],[-190.3,15,-67,3.16,2],[-190.2,11,-66.9,3.13,80],[-190.4,7,-67,3.15,5],[-187.8,19,-66.9,3.16,7],[-187.7,15,-66.9,3.11,53],[-187.9,11,-67,3.11,21],[-185.2,11,-67,3.13,9],[-185.3,7,-67,3.15,37],[-182.8,19,-67.1,3.13,19],[-182.8,15,-67,3.16,67],[-182.7,7,-67,3.12,91],[-180.3,19,-67.1,3.16,24],[-180.2,11,-67,3.17,16],[-180.1,7,-67,3.12,43],[-177.7,11,-67,3.14,36],[-177.8,7,-67.2,3.15,56],[-175.3,19,-67,3.12,1],[-175.3,15,-67.1,3.17,59],[-175.3,11,-67.1,3.13,68],[-172.8,11,-67,3.15,29],[-172.7,7,-66.9,3.15,73],[-170.3,15,-67.1,3.14,13],[-170.2,11,-67,3.17,18],[-170.2,7,-67.1,3.17,48],[-167.7,19,-67,3.17,93],[-167.7,15,-67.1,3.11,94],[-167.8,11,-67.1,3.15,60],[-167.7,7,-67.2,3.17,8],[-165.3,19,-67.1,3.17,59],[-165.2,15,-67.1,3.15,19],[-165.2,11,-67,3.13,19],[-165.1,7,-66.9,3.14,73],[-162.8,19,-66.9,3.16,56],[-162.9,15,-66.9,3.16,83],[-162.7,7,-66.9,3.14,80],[-160.3,19,-67,3.17,11],[-160.2,15,-66.9,3.16,93],[-160.3,11,-66.9,3.11,20],[-160.2,7,-67,3.17,46],[-157.8,15,-67,3.15,0],[-157.8,11,-67.1,3.17,56],[-157.7,7,-66.9,3.17,51],[-155.3,19,-67.1,3.15,21],[-155.3,15,-67,3.17,65],[-155.4,11,-67,3.16,22],[-155.3,7,-67,3.17,22],[-152.8,15,-67.1,3.12,57],[-150.4,19,-67.1,3.13,16],[-150.2,15,-67,3.13,43],[-150.3,11,-67.1,3.12,88],[-150.2,7,-67,3.11,90],[-147.7,15,-67,3.13,32],[-147.8,7,-67,3.12,24],[-142.8,19,-66.9,3.17,1],[-142.8,15,-67.1,3.14,93],[-142.8,11,-67,3.13,36],[-142.6,7,-67.1,3.17,67],[-140.3,19,-67,3.17,53],[-140.4,15,-66.9,3.17,37],[-140.4,11,-66.9,3.12,45],[-137.8,19,-66.9,3.12,95],[-137.8,15,-67.1,3.15,49],[-137.8,11,-66.9,3.16,14],[-137.7,7,-67.1,3.12,74],[-135.2,19,-67.1,3.16,48],[-135.2,15,-67.1,3.17,71],[-135.2,7,-67,3.17,74],[-132.9,19,-67.1,3.16,57],[-132.7,11,-67,3.15,38],[-132.7,7,-67.2,3.16,59],[-130.2,19,-67,3.13,32],[-130.3,15,-67,3.12,14],[-130.4,7,-67,3.12,60],[-127.8,19,-67.1,3.17,13],[-127.8,15,-67.1,3.14,20],[-127.8,11,-67.1,3.12,80],[-127.8,7,-67.1,3.12,1],[-125.2,19,-67,3.16,83],[-125.3,15,-67,3.16,42],[-125.3,7,-67.1,3.14,64],[-122.7,11,-66.9,3.11,82],[-122.7,7,-67.1,3.13,52],[-120.3,15,-67.1,3.12,26],[-120.2,11,-67,3.15,33],[-117.8,15,-67,3.13,59],[-115.2,19,-67,3.17,50],[-115.3,15,-67,3.13,8],[-115.3,11,-67.1,3.15,30],[-115.4,7,-67.1,3.16,87],[-105.3,11,-67,3.14,57],[-105.2,7,-66.9,3.11,91],[-102.7,19,-66.9,3.15,80],[-102.7,11,-67.1,3.16,5],[-100.2,15,-67,3.17,61],[-100.1,11,-67,3.15,62],[-100.2,7,-67,3.13,85],[-97.8,19,-66.9,3.15,42],[-97.7,15,-67,3.14,83],[-97.7,11,-67.1,3.11,22],[-97.9,7,-66.9,3.14,95],[-95.3,15,-66.9,3.13,18],[-95.3,11,-67,3.15,45],[-90.2,15,-67,3.13,61],[-90.2,11,-67,3.17,3],[-90.1,7,-67.1,3.13,92],[-87.9,19,-66.8,3.14,53],[-87.8,15,-67,3.13,93],[-87.9,7,-67,3.15,17],[-85.2,19,-67,3.12,44],[-85.2,11,-66.9,3.15,9],[-82.7,19,-67.1,3.17,68],[-82.9,15,-67.1,3.12,89],[-82.7,11,-67,3.16,15],[-82.8,7,-67,3.15,79],[-80.4,19,-67.1,3.17,83],[-80.3,15,-66.9,3.15,81],[-80.2,11,-67.1,3.12,6],[-80.1,7,-66.9,3.14,45],[-77.9,15,-67.2,3.12,12],[-77.9,11,-67,3.11,5],[-77.8,7,-66.9,3.16,84],[-75.3,15,-67,3.12,38],[-75.2,11,-67.1,3.12,39],[-75.2,7,-67.1,3.14,50]],"trucks":[[272.1,0,-77.5,0,9],[276,0,-77.5,0,86],[279.9,0,-77.5,0,0],[284.1,0,-77.5,0,68],[287.9,0,-77.5,0,86],[299.8,0,-77.5,0,22],[304.2,0,-77.5,0,6],[312.1,0,-77.5,0,21],[323.8,0,-77.5,0,21],[327.8,0,-77.5,0,55],[340.1,0,-77.5,0,5],[343.8,0,-77.5,0,6],[347.9,0,-77.5,0,64],[356.2,0,-77.5,0,12],[364.1,0,-77.5,0,87],[368,0,-77.5,0,55],[372.1,0,-77.5,0,81],[375.9,0,-77.5,0,8],[380.1,0,-77.5,0,53],[384.2,0,-77.5,0,44],[388,0,-77.5,0,82],[392,0,-77.5,0,52],[396.2,0,-77.5,0,13],[400,0,-77.5,0,20],[404,0,-77.5,0,49],[407.9,0,-77.5,0,15],[411.9,0,-77.5,0,39],[416,0,-77.5,0,3],[279.9,0,-38.5,3.14,78],[284.1,0,-38.5,3.14,48],[292.2,0,-38.5,3.14,35],[296.1,0,-38.5,3.14,75],[299.9,0,-38.5,3.14,16],[303.9,0,-38.5,3.14,87],[308,0,-38.5,3.14,73],[316,0,-38.5,3.14,81],[320.1,0,-38.5,3.14,82],[335.8,0,-38.5,3.14,40],[339.8,0,-38.5,3.14,11],[348,0,-38.5,3.14,93],[352,0,-38.5,3.14,39],[355.8,0,-38.5,3.14,50],[364.1,0,-38.5,3.14,16],[371.8,0,-38.5,3.14,67],[375.9,0,-38.5,3.14,38],[384.1,0,-38.5,3.14,4],[392.2,0,-38.5,3.14,59],[396,0,-38.5,3.14,52],[399.9,0,-38.5,3.14,83],[408,0,-38.5,3.14,35],[415.9,0,-38.5,3.14,26],[272,0,-17.5,0,86],[280.1,0,-17.5,0,81],[284,0,-17.5,0,20],[288,0,-17.5,0,9],[296,0,-17.5,0,77],[303.9,0,-17.5,0,23],[307.9,0,-17.5,0,15],[316.1,0,-17.5,0,13],[323.9,0,-17.5,0,90],[328.2,0,-17.5,0,79],[331.9,0,-17.5,0,56],[336,0,-17.5,0,16],[340.1,0,-17.5,0,9],[344.1,0,-17.5,0,96],[348,0,-17.5,0,18],[364.2,0,-17.5,0,33],[368,0,-17.5,0,5],[372.1,0,-17.5,0,2],[376,0,-17.5,0,47],[379.9,0,-17.5,0,48],[392,0,-17.5,0,26],[396.2,0,-17.5,0,41],[403.8,0,-17.5,0,80],[407.8,0,-17.5,0,59],[415.9,0,-17.5,0,58],[279.9,0,28.5,3.14,46],[287.9,0,28.5,3.14,22],[292.2,0,28.5,3.14,22],[295.8,0,28.5,3.14,36],[300,0,28.5,3.14,53],[304.1,0,28.5,3.14,40],[316.1,0,28.5,3.14,55],[319.9,0,28.5,3.14,75],[323.9,0,28.5,3.14,20],[336,0,28.5,3.14,25],[340,0,28.5,3.14,26],[343.9,0,28.5,3.14,6],[348,0,28.5,3.14,18],[352.2,0,28.5,3.14,57],[356.2,0,28.5,3.14,79],[364.2,0,28.5,3.14,90],[367.8,0,28.5,3.14,83],[376.2,0,28.5,3.14,65],[380,0,28.5,3.14,45],[395.8,0,28.5,3.14,90],[399.8,0,28.5,3.14,95],[404.1,0,28.5,3.14,80],[408,0,28.5,3.14,79],[415.9,0,28.5,3.14,41],[276,0,49.5,0,40],[280,0,49.5,0,44],[283.9,0,49.5,0,25],[287.9,0,49.5,0,96],[296.1,0,49.5,0,49],[303.9,0,49.5,0,66],[308,0,49.5,0,38],[311.8,0,49.5,0,1],[316.2,0,49.5,0,69],[328.2,0,49.5,0,25],[332,0,49.5,0,95],[336,0,49.5,0,46],[344.2,0,49.5,0,16],[352.2,0,49.5,0,39],[355.9,0,49.5,0,72],[359.8,0,49.5,0,62],[368,0,49.5,0,32],[375.8,0,49.5,0,48],[379.9,0,49.5,0,6],[384.1,0,49.5,0,51],[387.8,0,49.5,0,45],[391.9,0,49.5,0,8],[396,0,49.5,0,13],[400.2,0,49.5,0,23],[403.9,0,49.5,0,66],[412.1,0,49.5,0,45],[272.1,0,89.5,3.14,77],[276,0,89.5,3.14,85],[284.1,0,89.5,3.14,21],[292.2,0,89.5,3.14,82],[303.8,0,89.5,3.14,19],[308,0,89.5,3.14,37],[312,0,89.5,3.14,79],[316.1,0,89.5,3.14,61],[320.1,0,89.5,3.14,6],[323.9,0,89.5,3.14,77],[331.9,0,89.5,3.14,2],[340,0,89.5,3.14,45],[347.8,0,89.5,3.14,21],[351.8,0,89.5,3.14,20],[360,0,89.5,3.14,29],[364.2,0,89.5,3.14,60],[367.9,0,89.5,3.14,28],[371.9,0,89.5,3.14,29],[376.2,0,89.5,3.14,47],[384.1,0,89.5,3.14,76],[388.1,0,89.5,3.14,49],[392.1,0,89.5,3.14,21],[400.1,0,89.5,3.14,15],[411.9,0,89.5,3.14,53]]};
+const vehBoxes = [...VEHICLES].map(g => groupNodes.get(g)).filter(Boolean).map(n => new THREE.Box3().setFromObject(n).expandByScalar(1.2));
+const clearOf = (x, y, z) => !vehBoxes.some(b => b.containsPoint(new THREE.Vector3(x, y + 1, z)));
+// real vehicle models (Toyota Prius, Hyundai HR, Mitsubishi Fuso tractor + Hyundai Translead trailer), simplified and packed
+async function loadVehicles(){
+  const txt = await (await fetch('vehicles.js')).text();
+  const header = JSON.parse(txt.slice(txt.indexOf('header=') + 7, txt.indexOf(';\n')));
+  const b64 = txt.slice(txt.indexOf('default "') + 9, txt.lastIndexOf('"'));
+  const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const out = {};
+  for (const [k, h] of Object.entries(header)) {
+    let o = h.off;
+    const p16 = new Int16Array(u8.buffer, o, h.nv * 3); o += h.nv * 6;
+    const col = u8.subarray(o, o + h.nv * 3); o += h.nv * 3;
+    const mask = u8.subarray(o, o + h.nv); o += h.nv; if (o % 2) o++;
+    const idx = new Uint16Array(u8.buffer, o, h.ni);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(Float32Array.from(p16, v => v / 1000), 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(Float32Array.from(col, v => Math.pow(v / 255, 2.2)), 3));
+    g.setAttribute('paint', new THREE.Float32BufferAttribute(Float32Array.from(mask), 1));
+    g.setIndex(new THREE.BufferAttribute(Uint16Array.from(idx), 1));
+    const ng = g.toNonIndexed(); ng.computeVertexNormals(); ng.rotateY(Math.PI);   // front toward -Z
+    out[k] = ng;
+  }
+  return out;
+}
+const VG = await loadVehicles();
+// tractor + trailer as one 20 m rig, front at z = -10
+VG.tractor.translate(0, 0, -10 + 3.54);
+VG.trailer.translate(0, 0, -10 + 5.0 - 1.3 + 8.08);
+const rigGeo = mergeGeometries([VG.tractor, VG.trailer]);
+VG.hr.translate(0, 0, -10 + 2.51);
+// paint mask: only body-paint vertices take the per-vehicle colour
+function paintMat(){
+  const m = new THREE.MeshStandardMaterial({ vertexColors:true, roughness:0.4, metalness:0.2, side:THREE.DoubleSide });
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float paint;')
+      .replace('#include <color_vertex>', 'vColor = vec3(1.0);\nvColor *= color;\n#ifdef USE_INSTANCING_COLOR\nvColor *= mix(vec3(1.0), instanceColor, paint);\n#endif');
+  };
+  m.customProgramCacheKey = () => 'paint'; return m;
+}
+const CAR_COLS = [0xf4f4f4,0xf4f4f4,0xe3e5e7,0xc4c8cc,0x1e1f22,0x1e1f22,0x8b9096,0x8b9096,0xa3141b,0x1f4e8c,0x5f6e7a,0x3c5a40,0xc9b48e,0x7a1f2b];
+const RIG_COLS = [0xffffff,0xffffff,0xf2f2f2,0xd9473c,0x4f7fc4,0x4f9a62,0xf0a43a,0xa9b0b7];
+const HR_COLS = [0x2e6fd1,0x2e6fd1,0xffffff,0x1f4e8c,0xc9ced3];
+function fleet(list, geo, cols, kind){
+  const offs = kind === 'truck' ? [-9, -4.5, 0, 4.5, 9] : [0];
+  const keep = list.filter(c => offs.every(o => clearOf(c[0], c[1], c[2] + o)));
+  const m = new THREE.InstancedMesh(geo, paintMat(), Math.max(1, keep.length)); m.count = keep.length;
+  const q = new THREE.Quaternion(), s = new THREE.Vector3(1,1,1), p = new THREE.Vector3(), mat = new THREE.Matrix4(), col = new THREE.Color();
+  keep.forEach((c, i) => { p.set(c[0], c[1] + 0.02, c[2]); q.setFromAxisAngle(up, c[3]); m.setMatrixAt(i, mat.compose(p, q, s)); m.setColorAt(i, col.setHex(cols[(c[4] * 37 + 11) % cols.length])); });
+  m.castShadow = true; m.receiveShadow = true; m.userData.kind = kind; m.userData.count = keep.length; scene.add(m); return m;
+}
+const carFleet = fleet(FILL.cars, VG.car, CAR_COLS, 'car');
+// the animated exit-route cars become Priuses too
+[0xe8251a, 0xf5f5f5, 0x2f7de1, 0x222222, 0xf08a24].forEach((c, i) => { const g = cars[i]; g.clear(); const m = new THREE.Mesh(VG.car, new THREE.MeshStandardMaterial({ vertexColors:true, color:c, roughness:0.4, metalness:0.2, side:THREE.DoubleSide })); m.castShadow = true; g.add(m); });
+const rigs = FILL.trucks.filter(t => t[4] % 10 >= 3), hrs = FILL.trucks.filter(t => t[4] % 10 < 3);
+const rigFleet = fleet(rigs, rigGeo, RIG_COLS, 'truck');
+const hrFleet = fleet(hrs, VG.hr, HR_COLS, 'truck');
+const truckFleet = { set visible(v){ rigFleet.visible = v; hrFleet.visible = v; }, userData:{ count: rigFleet.userData.count + hrFleet.userData.count } };
+const PARK = ZONES.find(z => z.id === 'parking'), TRK = ZONES.find(z => z.id === 'truck');
+PARK.desc = `Multi-storey car park north of the mall (decks at +7, +11 and +15 m and an open roof deck at +19 m), three surface lots. Shown ${carFleet.userData.count.toLocaleString('en-US')} parked cars (Toyota Prius) in 2,308 generated stalls — about 65% full.`;
+TRK.desc = `Truck yard for wholesale deliveries: 222 generated truck bays (4 m × 21 m) in six rows, shown with ${rigFleet.userData.count} Mitsubishi Fuso tractors with Hyundai Translead trailers and ${hrFleet.userData.count} Hyundai HR flatbeds.`;
+
+// ---------- Neo Bazaar floors: cut-away + generated pavilion plan ----------
+const MALL = [103,104,105,106], MALL_ROOF = [133,134];
+const mb = new THREE.Box3(); MALL.forEach(g => { const n = groupNodes.get(g); if (n) mb.union(tmpBox.setFromObject(n)); });
+const X0 = mb.min.x + 1.5, X1 = mb.max.x - 1.5, Z0 = mb.min.z + 1.5, Z1 = mb.max.z - 1.5;
+const AT = { x1:-215, x2:-106, z1:-1, z2:18 };                      // atrium void under the skylight
+const LEVELS = [0.25, 7.5, 14.75];
+const cutPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e4);
+renderer.localClippingEnabled = true;
+MALL.forEach(g => groupNodes.get(g)?.traverse(o => { if (!o.isMesh) return; const arr = [].concat(o.material).map(m => { const c = m.clone(); c.clippingPlanes = [cutPlane]; c.clipShadows = true; return c; }); o.material = arr.length === 1 ? arr[0] : arr; }));
+
+const CATS = {
+  food:{n:'Fresh food & groceries',c:'#7cc36a'}, phone:{n:'Phones & electronics',c:'#4f8fe6'}, cosm:{n:'Cosmetics & perfume',c:'#ef8fb8'}, jew:{n:'Jewellery & watches',c:'#e6c24f'},
+  cafe:{n:'Cafés & services',c:'#b98455'}, super:{n:'Supermarket',c:'#3f9e6e'}, bank:{n:'Banks & pharmacy',c:'#7a8fa3'},
+  women:{n:"Women's fashion",c:'#e66a8a'}, men:{n:"Men's fashion",c:'#5a74c9'}, shoe:{n:'Shoes & bags',c:'#c9733d'}, tex:{n:'Textiles & fabric',c:'#a77bd9'}, brand:{n:'Brand stores',c:'#3d4a5c'}, sport:{n:'Sportswear',c:'#2fb3a3'},
+  home:{n:'Home & kitchen',c:'#e0a14a'}, kids:{n:'Kids & toys',c:'#f2cc3d'}, house:{n:'Household goods',c:'#8fb04a'}, fc:{n:'Food court',c:'#e8502e'}, furn:{n:'Furniture & décor',c:'#9b7b5b'}, rest:{n:'Restaurants',c:'#c23b3b'},
+};
+const PLAN = [
+  { name:'1st floor', sections:['food','phone','cosm','jew'], north:'super', south:'cafe', ends:'bank', note:'Market hall: groceries, phones, cosmetics and jewellery. Main entrances on the north and south sides.' },
+  { name:'2nd floor', sections:['women','men','shoe','tex'], north:'brand', south:'sport', ends:'brand', note:'Fashion floor: clothing, shoes and bags, and a fabric bazaar.' },
+  { name:'3rd floor', sections:['home','kids','house','fc'], north:'furn', south:'rest', ends:'rest', note:'Home and family floor with the food court at the east end.' },
+];
+const PAV = 4, GAP = 0.35, PH = 2.7;
+const pavGeo = new THREE.BoxGeometry(PAV - GAP, PH, PAV - GAP).translate(0, PH / 2, 0);
+const unitGeo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+const floors = [];
+function buildFloor(fi){
+  const y = LEVELS[fi], P = PLAN[fi], grp = new THREE.Group(); grp.visible = false; scene.add(grp);
+  const pav = [], units = [], tables = [], sectionLabels = [];
+  const secW = (X1 - X0 - 26) / P.sections.length;
+  const secOf = x => P.sections[Math.max(0, Math.min(P.sections.length - 1, Math.floor((x - (X0 + 13)) / secW)))];
+  // pavilion rows: double-loaded blocks (2 × 4 m deep) along x, cross aisles every 7 modules
+  function fillBlock(x1, x2, z1){ let k = 0; for (let x = x1; x + PAV <= x2 + 0.01; x += PAV, k++) { if (k % 8 === 7) continue; for (const dz of [0, PAV]) pav.push({ x:x + PAV/2, z:z1 + dz + PAV/2, cat:secOf(x + PAV/2) }); } }
+  const ix1 = X0 + 13, ix2 = X1 - 13, iz1 = Z0 + 13, iz2 = Z1 - 13;
+  fillBlock(ix1, ix2, iz1);                         // north strip
+  fillBlock(ix1, ix2, iz2 - 2 * PAV);               // south strip
+  for (const [a, b] of [[ix1, AT.x1 - 6], [AT.x2 + 6, ix2]])        // west & east chunks
+    for (let z = iz1 + 2 * PAV + 3; z + 2 * PAV <= iz2 - 2 * PAV - 3 + 0.01; z += 2 * PAV + 3) fillBlock(a, b, z);
+  // food court: replace east-end pavilions on 3F with seating
+  if (P.sections.includes('fc')) {
+    const fx = X1 - 13 - secW;
+    for (let i = pav.length - 1; i >= 0; i--) if (pav[i].cat === 'fc' && pav[i].z > iz1 + 2 * PAV && pav[i].z < iz2 - 2 * PAV) pav.splice(i, 1);
+    for (let x = Math.max(fx, AT.x2 + 7); x < ix2 - 2; x += 3.2) for (let z = iz1 + 2 * PAV + 3; z < iz2 - 2 * PAV - 3; z += 3.2) tables.push([x, z]);
+  }
+  // perimeter shop units (8 m deep), entrance gaps on 1F, service cores at both ends
+  const band = (x1, z1, x2, z2, cat, along) => {
+    const len = along === 'x' ? x2 - x1 : z2 - z1, n = Math.max(1, Math.round(len / 10)), w = len / n;
+    for (let i = 0; i < n; i++) {
+      const a = (along === 'x' ? x1 : z1) + i * w, mid = a + w / 2;
+      if (fi === 0 && along === 'x' && Math.abs(mid - (X0 + X1) / 2) < w * 0.6) continue;            // entrance
+      if (along === 'z' && mid > 2 && mid < 14) continue;                                              // core
+      units.push(along === 'x' ? { x:mid, z:(z1 + z2) / 2, sx:w - 0.4, sz:z2 - z1, cat } : { x:(x1 + x2) / 2, z:mid, sx:x2 - x1, sz:w - 0.4, cat });
+    }
+  };
+  band(X0, Z0, X1, Z0 + 8, P.north, 'x'); band(X0, Z1 - 8, X1, Z1, P.south, 'x');
+  band(X0, Z0 + 8, X0 + 8, Z1 - 8, P.ends, 'z'); band(X1 - 8, Z0 + 8, X1, Z1 - 8, P.ends, 'z');
+  // slab (with atrium hole above ground)
+  const sh = new THREE.Shape([new THREE.Vector2(X0 - 1, -(Z0 - 1)), new THREE.Vector2(X1 + 1, -(Z0 - 1)), new THREE.Vector2(X1 + 1, -(Z1 + 1)), new THREE.Vector2(X0 - 1, -(Z1 + 1))]);
+  if (fi > 0) sh.holes.push(new THREE.Path([new THREE.Vector2(AT.x1, -AT.z1), new THREE.Vector2(AT.x1, -AT.z2), new THREE.Vector2(AT.x2, -AT.z2), new THREE.Vector2(AT.x2, -AT.z1)]));
+  const slab = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth:0.35, bevelEnabled:false }), new THREE.MeshStandardMaterial({ color:0xe9e4da, roughness:0.8 }));
+  slab.rotation.x = -Math.PI / 2; slab.position.y = y - 0.35; slab.receiveShadow = true; grp.add(slab);
+  if (fi === 0) { const plaza = new THREE.Mesh(new THREE.PlaneGeometry(AT.x2 - AT.x1, AT.z2 - AT.z1), new THREE.MeshStandardMaterial({ color:0xc9d6df, roughness:0.4 })); plaza.rotation.x = -Math.PI / 2; plaza.position.set((AT.x1 + AT.x2) / 2, y + 0.02, (AT.z1 + AT.z2) / 2); grp.add(plaza); }
+  // atrium glass rail
+  if (fi > 0) {
+    const gm = new THREE.MeshStandardMaterial({ color:0x9fd3ff, transparent:true, opacity:0.35, roughness:0.05, depthWrite:false });
+    for (const [w, d, cx, cz] of [[AT.x2-AT.x1, 0.1, (AT.x1+AT.x2)/2, AT.z1], [AT.x2-AT.x1, 0.1, (AT.x1+AT.x2)/2, AT.z2], [0.1, AT.z2-AT.z1, AT.x1, (AT.z1+AT.z2)/2], [0.1, AT.z2-AT.z1, AT.x2, (AT.z1+AT.z2)/2]]) {
+      const r = new THREE.Mesh(new THREE.BoxGeometry(w, 1.1, d), gm); r.position.set(cx, y + 0.55, cz); grp.add(r);
+    }
+  }
+  // escalators at both atrium ends + service cores
+  const esc = new THREE.MeshStandardMaterial({ color:0x3a4048, roughness:0.4, metalness:0.5 });
+  for (const ex of [AT.x1 - 3.2, AT.x2 + 3.2]) for (const dz of [-1.4, 1.4]) {
+    const run = 12.5, rise = 7.25, len = Math.hypot(run, rise);
+    const e2 = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.5, len), esc);
+    e2.position.set(ex + dz, y + rise / 2, (AT.z1 + AT.z2) / 2); e2.rotation.x = Math.atan2(rise, run) * (dz > 0 ? 1 : -1);
+    if (fi < 2) grp.add(e2);
+  }
+  const coreMat = new THREE.MeshStandardMaterial({ color:0x9aa3ab, roughness:0.7 });
+  for (const cx of [X0 + 4, X1 - 4]) { const c = new THREE.Mesh(new THREE.BoxGeometry(8, 4, 12), coreMat); c.position.set(cx, y + 2, 8); c.castShadow = true; grp.add(c); }
+  // instanced pavilions and units
+  const col = new THREE.Color(), m4 = new THREE.Matrix4(), qq = new THREE.Quaternion();
+  const pm = new THREE.InstancedMesh(pavGeo, new THREE.MeshStandardMaterial({ roughness:0.6 }), pav.length);
+  pav.forEach((p, i) => { pm.setMatrixAt(i, m4.makeTranslation(p.x, y, p.z)); pm.setColorAt(i, col.set(CATS[p.cat].c)); p.id = `${fi+1}F-${String(i+1).padStart(3,'0')}`; p.area = PAV * PAV; });
+  pm.castShadow = pm.receiveShadow = true; pm.userData = { kind:'pav', items:pav, floor:fi }; grp.add(pm);
+  const um = new THREE.InstancedMesh(unitGeo, new THREE.MeshStandardMaterial({ roughness:0.55 }), units.length);
+  units.forEach((u, i) => { um.setMatrixAt(i, m4.compose(new THREE.Vector3(u.x, y, u.z), qq, new THREE.Vector3(u.sx, 3.4, u.sz))); um.setColorAt(i, col.set(CATS[u.cat].c).multiplyScalar(0.82)); u.id = `${fi+1}F-S${String(i+1).padStart(2,'0')}`; u.area = Math.round(u.sx * u.sz); });
+  um.castShadow = um.receiveShadow = true; um.userData = { kind:'unit', items:units, floor:fi }; grp.add(um);
+  if (tables.length) {
+    const tm = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.6, 0.6, 0.75, 10).translate(0, 0.375, 0), new THREE.MeshStandardMaterial({ color:0xffffff, roughness:0.5 }), tables.length);
+    tables.forEach(([x, z], i) => tm.setMatrixAt(i, m4.makeTranslation(x, y, z))); grp.add(tm);
+  }
+  // stats & section labels
+  const stats = {}; const add = (cat, a, isPav) => { const s = stats[cat] ||= { pav:0, units:0, area:0 }; s.area += a; isPav ? s.pav++ : s.units++; };
+  pav.forEach(p => add(p.cat, p.area, true)); units.forEach(u => add(u.cat, u.area, false));
+  if (tables.length) stats.fc && (stats.fc.seats = tables.length * 4);
+  P.sections.forEach((c, i) => sectionLabels.push({ cat:c, at:new THREE.Vector3(X0 + 13 + secW * (i + 0.5), y + 6, (Z0 + Z1) / 2 + (i % 2 ? 12 : -12)) }));
+  floors.push({ grp, y, P, stats, pav, units, sectionLabels, gross:Math.round((X1 - X0 + 3) * (Z1 - Z0 + 3) - (fi > 0 ? (AT.x2-AT.x1)*(AT.z2-AT.z1) : 0)) });
+}
+[0, 1, 2].forEach(buildFloor);
+
+// floor switch pinned to the mall + legend in the info card
+let activeFloor = -1; let whActive = false;
+const fs = document.createElement('div'); fs.className = 'fsw'; fs.setAttribute('role', 'group'); fs.setAttribute('aria-label', 'Moriton Mall floors');
+fs.innerHTML = '<span>Floors</span>' + PLAN.map((p, i) => `<button data-f="${i}" aria-pressed="false">${i + 1}F</button>`).join('') + '<button data-f="-1" class="all" aria-pressed="true">Whole</button>';
+document.body.append(fs); fs.style.zIndex = 2;
+const fsAnchor = new THREE.Vector3((X0 + X1) / 2, 26, Z0 - 2);
+fs.addEventListener('click', e => { const b = e.target.closest('button'); if (b) setFloor(+b.dataset.f, true); });
+const secEl = document.createElement('div'); labelsEl.append(secEl);
+function setFloor(fi, fly){
+  if (riding) stopRide();
+  activeFloor = fi;
+  fs.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.f === fi)));
+  floors.forEach((f, i) => f.grp.visible = i <= fi);
+  ZONES[0].el.classList.toggle('off', fi >= 0);
+  MALL_ROOF.forEach(g => { const n = groupNodes.get(g); if (n) n.visible = fi < 0 && !ZONES[0].hidden; });
+  cutPlane.constant = fi < 0 ? 1e4 : LEVELS[fi] + 3.9;
+  if (typeof syncRoofNames === 'function') syncRoofNames();
+  secEl.innerHTML = '';
+  if (fi < 0) { info.classList.remove('show'); hl.visible = false; return; }
+  const F = floors[fi];
+  F.sectionLabels.forEach(s => { const b = document.createElement('div'); b.className = 'lbl sec'; b.innerHTML = `<i style="background:${CATS[s.cat].c}"></i>`; b.append(CATS[s.cat].n); b._at = s.at; secEl.append(b); });
+  showFloor(F);
+  if (fly) { const c = new THREE.Vector3((X0 + X1) / 2, F.y, (Z0 + Z1) / 2); flyTo(new THREE.Vector3(c.x + 40, F.y + 120, c.z + 135), c); }
+}
+function showFloor(F, picked){
+  const rows = Object.entries(F.stats).sort((a, b) => b[1].area - a[1].area);
+  const pavs = F.pav.length, units = F.units.length, gla = rows.reduce((a, [, s]) => a + s.area, 0);
+  ic.innerHTML = `<span class="tag" style="background:#e8251a">Moriton Mall · ${F.P.name}</span><h3>Pavilion plan</h3><p></p>
+    <div class="pick"></div>
+    <dl><dt>Pavilions (4 × 4 m)</dt><dd>${pavs}</dd><dt>Shop units</dt><dd>${units}</dd><dt>Leasable area</dt><dd>${f0(gla)} m²</dd><dt>Gross floor</dt><dd>${f0(F.gross)} m²</dd></dl>
+    <ul class="leg">${rows.map(([k, s]) => `<li><i style="background:${CATS[k].c}"></i><span>${CATS[k].n}</span><b>${s.pav ? s.pav + ' pav' : s.units + ' units'}${s.seats ? ' · ' + s.seats + ' seats' : ''}</b></li>`).join('')}</ul>
+    <p class="fine">Layout generated for planning; adjust sizes and categories as the design develops.</p>`;
+  ic.querySelector('p').textContent = F.P.note;
+  if (picked) { const pk = ic.querySelector('.pick'); pk.className = 'pick on'; pk.innerHTML = `<i style="background:${CATS[picked.cat].c}"></i><div><b></b><span></span></div>`; pk.querySelector('b').textContent = picked.id + ' · ' + CATS[picked.cat].n; pk.querySelector('span').textContent = picked.area + ' m²' + (picked.sx ? ` (${picked.sx.toFixed(0)} × ${picked.sz.toFixed(0)} m)` : ' (4 × 4 m)'); }
+  info.classList.add('show'); hl.visible = false;
+}
+function placeFloorUI(w, h){
+  pv.copy(fsAnchor).project(camera);
+  const vis = pv.z < 1 && Math.abs(pv.x) < 1.05 && Math.abs(pv.y) < 1.05 && !ZONES[0].hidden && !riding && !(typeof simOn !== 'undefined' && simOn);
+  fs.style.display = vis ? 'flex' : 'none';
+  if (vis) fs.style.transform = `translate(${(pv.x*.5+.5)*w}px,${(-pv.y*.5+.5)*h}px) translate(-50%,-100%) translate(0,-44px)`;
+  for (const b of secEl.children) { pv.copy(b._at).project(camera); const v2 = pv.z < 1 && Math.abs(pv.x) < 1.05 && Math.abs(pv.y) < 1.05; b.style.display = v2 ? 'flex' : 'none'; if (v2) b.style.transform = `translate(${(pv.x*.5+.5)*w}px,${(-pv.y*.5+.5)*h}px) translate(-50%,-100%)`; }
+}
+
+// ---------- Wholesale stores: roof cut + generated unit interiors ----------
+const WH_CLIP = [96,97,102,135,136,137,138,74,86,89,82,83,84,85,87,88];
+const WH_SAMPLE = [41,42,43,44,45,127,128,129,130,131,132];   // furniture in the SketchUp sample unit
+const whPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e4);
+WH_CLIP.forEach(g => groupNodes.get(g)?.traverse(o => { if (!o.isMesh) return; const arr = [].concat(o.material).map(m => { const c = m.clone(); c.clippingPlanes = [whPlane]; c.clipShadows = true; return c; }); o.material = arr.length === 1 ? arr[0] : arr; }));
+const WCATS = {
+  food:{n:'Food & beverages',c:'#6fbf73'}, house:{n:'Household goods',c:'#e0a14a'}, tex:{n:'Textiles & clothing',c:'#d96a9a'}, shoe:{n:'Footwear & bags',c:'#b8743f'},
+  elec:{n:'Electronics & appliances',c:'#4f8fe6'}, auto:{n:'Auto parts',c:'#6d7a88'}, build:{n:'Building materials',c:'#a98f6b'}, furn:{n:'Furniture',c:'#9b6bd1'},
+};
+// building, frontage mode, categories (north half / south half)
+const WB = [
+  { g:102, mode:'double', cats:['food','house'] }, { g:97, mode:'double', cats:['tex','shoe'] }, { g:96, mode:'double', cats:['elec','auto'] },
+  { g:137, mode:'north', cats:['build'] }, { g:138, mode:'north', cats:['build'] }, { g:135, mode:'south', cats:['furn'] }, { g:136, mode:'south', cats:['furn'] },
+];
+const whUnits = [], whParts = [], whCorr = [];   // parts: [x,y,z, sx,sy,sz, hex]
+const box = (x, y, z, sx, sy, sz, c) => whParts.push([x, y, z, sx, sy, sz, c]);
+const PALLET = ['#c9a46a','#d8b783','#efefe9','#e6e2d6','#7da0c9','#b85c4a','#8fae6a','#d6c07a'];
+let wseed = 11; const wr = () => ((wseed = (wseed * 16807) % 2147483647) / 2147483647);
+const SW = 3.0, SD = 12.0;                         // shop: 3 m wide × 12 m deep, 2.8 m roller-shutter door
+function unitInterior(x1, x2, zf, s, wall, cat){   // zf = front line, s = +1 interior toward +z, -1 toward -z
+  const w = x2 - x1, Z = t => zf + s * t;
+  if (wall) box(x2, 0, Z(SD / 2), 0.15, 3.2, SD, '#d9d6cf');                               // party wall
+  box((x1 + x2) / 2, 0, Z(SD), w, 3.2, 0.15, '#d9d6cf');                                     // back wall
+  box(x1 + 0.85, 0, Z(1.7), 1.3, 1.0, 0.6, '#f3efe6');                                       // sales counter
+  box(x1 + 0.32, 0, Z(7.2), 0.45, 2.2, 8.6, '#c9cdd2');                                     // wall shelving
+  const rx = x2 - 0.65, r0 = 2.9, L = SD - 0.3 - r0, bays = 3, bl = L / bays;
+  for (let b = 0; b <= bays; b++) box(rx, 0, Z(r0 + b * bl), 1.1, 3.0, 0.09, '#2f5fa8');   // rack uprights
+  for (const ly of [0.12, 1.55]) {
+    box(rx, ly, Z(r0 + L / 2), 1.12, 0.09, L, '#f08a24');                                     // rack decks
+    for (let b = 0; b < bays; b++) for (const k of [0.27, 0.73]) if (wr() < 0.82)
+      box(rx, ly + 0.09, Z(r0 + (b + k) * bl), 1.0, 1.05 + wr() * 0.15, bl * 0.42, PALLET[Math.floor(wr() * PALLET.length)]);
+  }
+  if (wr() < 0.6) box(x1 + 1.45, 0, Z(3.5 + wr() * 6), 0.8, 0.5 + wr() * 0.6, 0.8, PALLET[Math.floor(wr() * PALLET.length)]); // cartons in the aisle
+}
+const doorSpecs = [];
+for (const B of WB) {
+  const n = groupNodes.get(B.g); if (!n) continue;
+  const bb = new THREE.Box3().setFromObject(n), X1 = bb.min.x + 0.3, X2 = bb.max.x - 0.3, Zn = bb.min.z + 0.3, Zs = bb.max.z - 0.3;
+  const len = X2 - X1, count = Math.floor(len / SW), x0 = X1 + (len - count * SW) / 2;
+  const halves = B.mode === 'double' ? [[Zn, 1, B.cats[0], 'N'], [Zs, -1, B.cats[1], 'S']]
+    : B.mode === 'north' ? [[Zn, 1, B.cats[0], 'N']] : [[Zs, -1, B.cats[0], 'S']];
+  // service corridor behind the shops, with toilet blocks
+  const cz1 = B.mode === 'south' ? Zn : Zn + SD, cz2 = B.mode === 'north' ? Zs : (B.mode === 'south' ? Zs - SD : Zs - SD);
+  box((X1 + X2) / 2, 0, (cz1 + cz2) / 2, len, 0.07, cz2 - cz1, '#cdd3d8');
+  for (const fx of [0.18, 0.5, 0.82]) box(X1 + len * fx, 0, (cz1 + cz2) / 2, 6, 2.7, Math.min(3, (cz2 - cz1) - 1.6), '#a9d3e6');
+  whCorr.push({ x:(X1 + X2) / 2, z:(cz1 + cz2) / 2, w:len, d:cz2 - cz1 });
+  doorSpecs.push([new THREE.Vector4(x0, x0 + count * SW, SW, 0), new THREE.Vector4(bb.min.z, bb.max.z, B.mode !== 'south' ? 1 : 0, B.mode !== 'north' ? 1 : 0)]);
+  for (const [zf, s, cat, side] of halves) for (let i = 0; i < count; i++) {
+    const ux1 = x0 + i * SW, ux2 = ux1 + SW, cx = ux1 + SW / 2;
+    unitInterior(ux1, ux2, zf, s, i < count - 1, cat);
+    box(cx, 2.82, zf - s * 0.12, SW, 0.42, 0.48, '#59606a');                                  // rolled-up shutter drum
+    box(cx - 1.42, 0, zf - s * 0.12, 0.07, 2.85, 0.12, '#7c838c');                            // guide rails
+    box(cx + 1.42, 0, zf - s * 0.12, 0.07, 2.85, 0.12, '#7c838c');
+    if (wr() < 0.75) { const tall = wr() < 0.3;                                                // goods set out in front
+      box(cx + (wr() < 0.5 ? -0.85 : 0.85), 0, zf - s * (0.9 + wr() * 0.8), tall ? 0.8 : 1.0, tall ? 1.6 : 0.6 + wr() * 0.6, tall ? 0.5 : 0.9, PALLET[Math.floor(wr() * PALLET.length)]); }
+    whUnits.push({ id:`W${B.g}-${side}${String(i + 1).padStart(2, '0')}`, cat, x:cx, z:zf + s * SD / 2, w:SW, d:SD, area:Math.round(SW * SD) });
+  }
+}
+// open doorways: cut each unit's front wall up to 3 m while the inside view is on
+const doorU = { uOpen:{ value:0 }, uA:{ value:doorSpecs.map(d => d[0]) }, uZ:{ value:doorSpecs.map(d => d[1]) } };
+WB.forEach(B => groupNodes.get(B.g)?.traverse(o => { if (!o.isMesh) return; [].concat(o.material).forEach(m => {
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, doorU);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWP; uniform float uOpen; uniform vec4 uA[${doorSpecs.length}]; uniform vec4 uZ[${doorSpecs.length}];`)
+      .replace('void main() {', `void main() {\n if (uOpen > 0.5 && vWP.y < 3.0) { for (int i = 0; i < ${doorSpecs.length}; i++) { vec4 a = uA[i]; vec4 b = uZ[i]; if (vWP.x > a.x && vWP.x < a.y) { float l = mod(vWP.x - a.x, a.z); if (abs(l - a.z * 0.5) < 1.4 && ((b.z > 0.5 && abs(vWP.z - b.x) < 0.8) || (b.w > 0.5 && abs(vWP.z - b.y) < 0.8))) discard; } } }`);
+  };
+  m.customProgramCacheKey = () => 'door'; m.needsUpdate = true;
+}); }));
+const whGroup = new THREE.Group(); whGroup.visible = false; scene.add(whGroup);
+{
+  const m4 = new THREE.Matrix4(), q0 = new THREE.Quaternion(), col = new THREE.Color();
+  const pm = new THREE.InstancedMesh(unitGeo, new THREE.MeshStandardMaterial({ roughness:0.65 }), whParts.length);
+  whParts.forEach((p, i) => { pm.setMatrixAt(i, m4.compose(new THREE.Vector3(p[0], p[1], p[2]), q0, new THREE.Vector3(p[3], p[4], p[5]))); pm.setColorAt(i, col.set(p[6])); });
+  pm.castShadow = pm.receiveShadow = true; whGroup.add(pm);
+  const fm = new THREE.InstancedMesh(unitGeo, new THREE.MeshStandardMaterial({ roughness:0.85 }), whUnits.length);
+  whUnits.forEach((u, i) => { fm.setMatrixAt(i, m4.compose(new THREE.Vector3(u.x, 0.09, u.z), q0, new THREE.Vector3(u.w - 0.35, 0.06, u.d - 0.35))); fm.setColorAt(i, col.set('#eceae4')); });
+  fm.receiveShadow = true; fm.userData = { kind:'wunit', items:whUnits }; whGroup.add(fm);
+}
+const whStats = {}; whUnits.forEach(u => { const s = whStats[u.cat] ||= { units:0, area:0 }; s.units++; s.area += u.area; });
+const whPallets = whParts.filter(p => p[4] > 0.9 && p[4] < 1.8 && p[3] < 1.2).length;
+const whLabels = Object.keys(whStats).map(cat => { const us = whUnits.filter(u => u.cat === cat); return { cat, at:new THREE.Vector3(us.reduce((a, u) => a + u.x, 0) / us.length, 7, us.reduce((a, u) => a + u.z, 0) / us.length) }; });
+
+const wsw = document.createElement('div'); wsw.className = 'fsw';
+wsw.innerHTML = '<span>Wholesale</span><button data-w="1" aria-pressed="false">Inside shops</button><button data-w="0" class="all" aria-pressed="true">Roof on</button>';
+document.body.append(wsw); wsw.style.zIndex = 2;
+const wswAnchor = new THREE.Vector3(150, 10, -19);
+wsw.addEventListener('click', e => { const b = e.target.closest('button'); if (b) setWholesale(b.dataset.w === '1', true); });
+const wsecEl = document.createElement('div'); labelsEl.append(wsecEl);
+function setWholesale(on, fly){
+  if (riding) stopRide();
+  whActive = on;
+  wsw.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.w === '1') === on)));
+  whGroup.visible = on && !ZONES.find(z => z.id === 'whole').hidden;
+  whPlane.constant = on ? 3.3 : 1e4;
+  doorU.uOpen.value = on ? 1 : 0;
+  WH_SAMPLE.forEach(g => { const n = groupNodes.get(g); if (n) n.visible = !on && !ZONES.find(z => z.id === 'whole').hidden; });
+  ZONES.find(z => z.id === 'whole').el.classList.toggle('off', on);
+  wsecEl.innerHTML = '';
+  if (!on) { info.classList.remove('show'); return; }
+  showWholesale();
+  if (fly) flyTo(new THREE.Vector3(150, 95, 120), new THREE.Vector3(194, 0, -5));
+}
+function showWholesale(u){
+  const rows = Object.entries(whStats).sort((a, b) => b[1].area - a[1].area), gla = rows.reduce((a, [, s]) => a + s.area, 0);
+  ic.innerHTML = `<span class="tag" style="background:#8a5cf0">Wholesale stores · inside</span><h3>Shop plan</h3><p>Every shop is 3 m wide × 12 m deep (36 m²) with a 2.8 m roller-shutter door, shown rolled up. Inside: sales counter at the front, pallet racking (2 levels) on one wall, display shelving on the other. Back-to-back rows share a service corridor with toilets. Cut at 3.3 m, below the mezzanine in your model.</p>
+    <div class="pick"></div>
+    <dl><dt>Shops</dt><dd>${whUnits.length}</dd><dt>Shop size</dt><dd>3 × 12 m</dd><dt>Total shop area</dt><dd>${f0(gla)} m²</dd><dt>Pallet positions shown</dt><dd>${f0(whPallets)}</dd></dl>
+    <p class="fine">Layout generated for planning; shop sizes and racking can be changed.</p>`;
+  if (u) { const pk = ic.querySelector('.pick'); pk.className = 'pick on'; pk.innerHTML = `<i style="background:#8a5cf0"></i><div><b></b><span></span></div>`; pk.querySelector('b').textContent = 'Shop ' + u.id; pk.querySelector('span').textContent = `${u.area} m² (${u.w.toFixed(1)} × ${u.d.toFixed(1)} m)`; }
+  info.classList.add('show'); hl.visible = false;
+}
+function placeWholesaleUI(w, h){
+  pv.copy(wswAnchor).project(camera);
+  const vis = pv.z < 1 && Math.abs(pv.x) < 1.05 && Math.abs(pv.y) < 1.05 && !ZONES.find(z => z.id === 'whole').hidden && !riding && !(typeof simOn !== 'undefined' && simOn);
+  wsw.style.display = vis ? 'flex' : 'none';
+  if (vis) wsw.style.transform = `translate(${(pv.x*.5+.5)*w}px,${(-pv.y*.5+.5)*h}px) translate(-50%,-100%)`;
+  for (const b of wsecEl.children) { pv.copy(b._at).project(camera); const v2 = pv.z < 1 && Math.abs(pv.x) < 1.05 && Math.abs(pv.y) < 1.05; b.style.display = v2 ? 'flex' : 'none'; if (v2) b.style.transform = `translate(${(pv.x*.5+.5)*w}px,${(-pv.y*.5+.5)*h}px) translate(-50%,-100%)`; }
+}
+
+
+
+// SketchUp faces can be wound either way; light each face from the side it is seen from (no chessboard roofs)
+const NF = THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', 'normal *= (dot(normal, vViewPosition) >= 0.0 ? 1.0 : -1.0);');
+root.traverse(o => { if (!o.isMesh) return; [].concat(o.material).forEach(m => {
+  if (m.userData.nf) return; m.userData.nf = true;
+  const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey.bind(m);
+  m.onBeforeCompile = (sh, r) => { if (prev) prev.call(m, sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', NF); };
+  m.customProgramCacheKey = () => prevKey() + '|nf'; m.needsUpdate = true;
+}); });
+// ====================== TRAFFIC SIMULATION (exit peak) ======================
+const SIM_STALLS = {"stalls":[[-246.8,0,73.5,0,0],[-244.3,0,73.5,0,0],[-241.8,0,73.5,0,0],[-239.3,0,73.5,0,0],[-236.8,0,73.5,0,0],[-234.3,0,73.5,0,0],[-231.8,0,73.5,0,0],[-229.3,0,73.5,0,0],[-226.8,0,73.5,0,0],[-224.3,0,73.5,0,0],[-221.8,0,73.5,0,0],[-219.3,0,73.5,0,0],[-216.8,0,73.5,0,0],[-214.3,0,73.5,0,0],[-211.8,0,73.5,0,0],[-209.3,0,73.5,0,0],[-206.8,0,73.5,0,0],[-204.3,0,73.5,0,0],[-201.8,0,73.5,0,0],[-199.3,0,73.5,0,0],[-194.3,0,73.5,0,0],[-191.8,0,73.5,0,0],[-189.3,0,73.5,0,0],[-186.8,0,73.5,0,0],[-184.3,0,73.5,0,0],[-181.8,0,73.5,0,0],[-179.3,0,73.5,0,0],[-176.8,0,73.5,0,0],[-174.3,0,73.5,0,0],[-171.8,0,73.5,0,0],[-169.3,0,73.5,0,0],[-166.8,0,73.5,0,0],[-164.3,0,73.5,0,0],[-161.8,0,73.5,0,0],[-159.3,0,73.5,0,0],[-156.8,0,73.5,0,0],[-154.3,0,73.5,0,0],[-151.8,0,73.5,0,0],[-149.3,0,73.5,0,0],[-146.8,0,73.5,0,0],[-141.8,0,73.5,0,0],[-139.3,0,73.5,0,0],[-136.8,0,73.5,0,0],[-134.3,0,73.5,0,0],[-131.8,0,73.5,0,0],[-129.3,0,73.5,0,0],[-126.8,0,73.5,0,0],[-124.3,0,73.5,0,0],[-121.8,0,73.5,0,0],[-119.3,0,73.5,0,0],[-116.8,0,73.5,0,0],[-114.3,0,73.5,0,0],[-111.8,0,73.5,0,0],[-109.3,0,73.5,0,0],[-106.8,0,73.5,0,0],[-104.3,0,73.5,0,0],[-101.8,0,73.5,0,0],[-99.3,0,73.5,0,0],[-96.8,0,73.5,0,0],[-94.3,0,73.5,0,0],[-89.3,0,73.5,0,0],[-86.8,0,73.5,0,0],[-84.3,0,73.5,0,0],[-81.8,0,73.5,0,0],[-79.3,0,73.5,0,0],[-76.8,0,73.5,0,0],[-74.3,0,73.5,0,0],[-246.8,0,84.5,3.14,0],[-244.3,0,84.5,3.14,0],[-241.8,0,84.5,3.14,0],[-239.3,0,84.5,3.14,0],[-236.8,0,84.5,3.14,0],[-234.3,0,84.5,3.14,0],[-231.8,0,84.5,3.14,0],[-229.3,0,84.5,3.14,0],[-226.8,0,84.5,3.14,0],[-224.3,0,84.5,3.14,0],[-221.8,0,84.5,3.14,0],[-219.3,0,84.5,3.14,0],[-216.8,0,84.5,3.14,0],[-214.3,0,84.5,3.14,0],[-211.8,0,84.5,3.14,0],[-209.3,0,84.5,3.14,0],[-206.8,0,84.5,3.14,0],[-204.3,0,84.5,3.14,0],[-201.8,0,84.5,3.14,0],[-199.3,0,84.5,3.14,0],[-194.3,0,84.5,3.14,0],[-191.8,0,84.5,3.14,0],[-189.3,0,84.5,3.14,0],[-186.8,0,84.5,3.14,0],[-184.3,0,84.5,3.14,0],[-181.8,0,84.5,3.14,0],[-179.3,0,84.5,3.14,0],[-176.8,0,84.5,3.14,0],[-174.3,0,84.5,3.14,0],[-171.8,0,84.5,3.14,0],[-169.3,0,84.5,3.14,0],[-166.8,0,84.5,3.14,0],[-164.3,0,84.5,3.14,0],[-161.8,0,84.5,3.14,0],[-159.3,0,84.5,3.14,0],[-156.8,0,84.5,3.14,0],[-154.3,0,84.5,3.14,0],[-151.8,0,84.5,3.14,0],[-149.3,0,84.5,3.14,0],[-146.8,0,84.5,3.14,0],[-141.8,0,84.5,3.14,0],[-139.3,0,84.5,3.14,0],[-136.8,0,84.5,3.14,0],[-134.3,0,84.5,3.14,0],[-131.8,0,84.5,3.14,0],[-129.3,0,84.5,3.14,0],[-126.8,0,84.5,3.14,0],[-124.3,0,84.5,3.14,0],[-121.8,0,84.5,3.14,0],[-119.3,0,84.5,3.14,0],[-116.8,0,84.5,3.14,0],[-114.3,0,84.5,3.14,0],[-111.8,0,84.5,3.14,0],[-109.3,0,84.5,3.14,0],[-106.8,0,84.5,3.14,0],[-104.3,0,84.5,3.14,0],[-101.8,0,84.5,3.14,0],[-99.3,0,84.5,3.14,0],[-96.8,0,84.5,3.14,0],[-94.3,0,84.5,3.14,0],[-89.3,0,84.5,3.14,0],[-86.8,0,84.5,3.14,0],[-84.3,0,84.5,3.14,0],[-81.8,0,84.5,3.14,0],[-79.3,0,84.5,3.14,0],[-76.8,0,84.5,3.14,0],[-74.3,0,84.5,3.14,0],[-246.8,0,89.5,0,0],[-244.3,0,89.5,0,0],[-241.8,0,89.5,0,0],[-239.3,0,89.5,0,0],[-236.8,0,89.5,0,0],[-234.3,0,89.5,0,0],[-231.8,0,89.5,0,0],[-229.3,0,89.5,0,0],[-226.8,0,89.5,0,0],[-224.3,0,89.5,0,0],[-221.8,0,89.5,0,0],[-219.3,0,89.5,0,0],[-216.8,0,89.5,0,0],[-214.3,0,89.5,0,0],[-211.8,0,89.5,0,0],[-209.3,0,89.5,0,0],[-206.8,0,89.5,0,0],[-204.3,0,89.5,0,0],[-201.8,0,89.5,0,0],[-199.3,0,89.5,0,0],[-194.3,0,89.5,0,0],[-191.8,0,89.5,0,0],[-189.3,0,89.5,0,0],[-186.8,0,89.5,0,0],[-184.3,0,89.5,0,0],[-181.8,0,89.5,0,0],[-179.3,0,89.5,0,0],[-176.8,0,89.5,0,0],[-174.3,0,89.5,0,0],[-171.8,0,89.5,0,0],[-169.3,0,89.5,0,0],[-166.8,0,89.5,0,0],[-164.3,0,89.5,0,0],[-161.8,0,89.5,0,0],[-159.3,0,89.5,0,0],[-156.8,0,89.5,0,0],[-154.3,0,89.5,0,0],[-151.8,0,89.5,0,0],[-149.3,0,89.5,0,0],[-146.8,0,89.5,0,0],[-141.8,0,89.5,0,0],[-139.3,0,89.5,0,0],[-136.8,0,89.5,0,0],[-134.3,0,89.5,0,0],[-131.8,0,89.5,0,0],[-129.3,0,89.5,0,0],[-126.8,0,89.5,0,0],[-124.3,0,89.5,0,0],[-121.8,0,89.5,0,0],[-119.3,0,89.5,0,0],[-116.8,0,89.5,0,0],[-114.3,0,89.5,0,0],[-111.8,0,89.5,0,0],[-109.3,0,89.5,0,0],[-106.8,0,89.5,0,0],[-104.3,0,89.5,0,0],[-101.8,0,89.5,0,0],[-99.3,0,89.5,0,0],[-96.8,0,89.5,0,0],[-94.3,0,89.5,0,0],[-89.3,0,89.5,0,0],[-86.8,0,89.5,0,0],[-84.3,0,89.5,0,0],[-81.8,0,89.5,0,0],[-79.3,0,89.5,0,0],[-76.8,0,89.5,0,0],[-74.3,0,89.5,0,0],[-246.8,0,100.5,3.14,0],[-244.3,0,100.5,3.14,0],[-241.8,0,100.5,3.14,0],[-239.3,0,100.5,3.14,0],[-236.8,0,100.5,3.14,0],[-234.3,0,100.5,3.14,0],[-231.8,0,100.5,3.14,0],[-229.3,0,100.5,3.14,0],[-226.8,0,100.5,3.14,0],[-224.3,0,100.5,3.14,0],[-221.8,0,100.5,3.14,0],[-219.3,0,100.5,3.14,0],[-216.8,0,100.5,3.14,0],[-214.3,0,100.5,3.14,0],[-211.8,0,100.5,3.14,0],[-209.3,0,100.5,3.14,0],[-206.8,0,100.5,3.14,0],[-204.3,0,100.5,3.14,0],[-201.8,0,100.5,3.14,0],[-199.3,0,100.5,3.14,0],[-194.3,0,100.5,3.14,0],[-191.8,0,100.5,3.14,0],[-189.3,0,100.5,3.14,0],[-186.8,0,100.5,3.14,0],[-184.3,0,100.5,3.14,0],[-181.8,0,100.5,3.14,0],[-179.3,0,100.5,3.14,0],[-176.8,0,100.5,3.14,0],[-174.3,0,100.5,3.14,0],[-171.8,0,100.5,3.14,0],[-169.3,0,100.5,3.14,0],[-166.8,0,100.5,3.14,0],[-164.3,0,100.5,3.14,0],[-161.8,0,100.5,3.14,0],[-159.3,0,100.5,3.14,0],[-156.8,0,100.5,3.14,0],[-154.3,0,100.5,3.14,0],[-151.8,0,100.5,3.14,0],[-149.3,0,100.5,3.14,0],[-146.8,0,100.5,3.14,0],[-141.8,0,100.5,3.14,0],[-139.3,0,100.5,3.14,0],[-136.8,0,100.5,3.14,0],[-134.3,0,100.5,3.14,0],[-131.8,0,100.5,3.14,0],[-129.3,0,100.5,3.14,0],[-126.8,0,100.5,3.14,0],[-124.3,0,100.5,3.14,0],[-121.8,0,100.5,3.14,0],[-119.3,0,100.5,3.14,0],[-116.8,0,100.5,3.14,0],[-114.3,0,100.5,3.14,0],[-111.8,0,100.5,3.14,0],[-109.3,0,100.5,3.14,0],[-106.8,0,100.5,3.14,0],[-104.3,0,100.5,3.14,0],[-101.8,0,100.5,3.14,0],[-99.3,0,100.5,3.14,0],[-96.8,0,100.5,3.14,0],[-94.3,0,100.5,3.14,0],[-89.3,0,100.5,3.14,0],[-86.8,0,100.5,3.14,0],[-84.3,0,100.5,3.14,0],[-81.8,0,100.5,3.14,0],[-79.3,0,100.5,3.14,0],[-76.8,0,100.5,3.14,0],[-74.3,0,100.5,3.14,0],[-246.8,0,105.5,0,0],[-244.3,0,105.5,0,0],[-241.8,0,105.5,0,0],[-239.3,0,105.5,0,0],[-236.8,0,105.5,0,0],[-234.3,0,105.5,0,0],[-231.8,0,105.5,0,0],[-229.3,0,105.5,0,0],[-226.8,0,105.5,0,0],[-224.3,0,105.5,0,0],[-221.8,0,105.5,0,0],[-219.3,0,105.5,0,0],[-216.8,0,105.5,0,0],[-214.3,0,105.5,0,0],[-211.8,0,105.5,0,0],[-209.3,0,105.5,0,0],[-206.8,0,105.5,0,0],[-204.3,0,105.5,0,0],[-201.8,0,105.5,0,0],[-199.3,0,105.5,0,0],[-194.3,0,105.5,0,0],[-191.8,0,105.5,0,0],[-189.3,0,105.5,0,0],[-186.8,0,105.5,0,0],[-184.3,0,105.5,0,0],[-181.8,0,105.5,0,0],[-179.3,0,105.5,0,0],[-176.8,0,105.5,0,0],[-174.3,0,105.5,0,0],[-171.8,0,105.5,0,0],[-169.3,0,105.5,0,0],[-166.8,0,105.5,0,0],[-164.3,0,105.5,0,0],[-161.8,0,105.5,0,0],[-159.3,0,105.5,0,0],[-156.8,0,105.5,0,0],[-154.3,0,105.5,0,0],[-151.8,0,105.5,0,0],[-149.3,0,105.5,0,0],[-146.8,0,105.5,0,0],[-141.8,0,105.5,0,0],[-139.3,0,105.5,0,0],[-136.8,0,105.5,0,0],[-134.3,0,105.5,0,0],[-131.8,0,105.5,0,0],[-129.3,0,105.5,0,0],[-126.8,0,105.5,0,0],[-124.3,0,105.5,0,0],[-121.8,0,105.5,0,0],[-119.3,0,105.5,0,0],[-116.8,0,105.5,0,0],[-114.3,0,105.5,0,0],[-111.8,0,105.5,0,0],[-109.3,0,105.5,0,0],[-106.8,0,105.5,0,0],[-104.3,0,105.5,0,0],[-101.8,0,105.5,0,0],[-99.3,0,105.5,0,0],[-96.8,0,105.5,0,0],[-94.3,0,105.5,0,0],[-89.3,0,105.5,0,0],[-86.8,0,105.5,0,0],[-84.3,0,105.5,0,0],[-81.8,0,105.5,0,0],[-79.3,0,105.5,0,0],[-76.8,0,105.5,0,0],[-74.3,0,105.5,0,0],[-17.8,0,-23.5,3.14,0],[-15.3,0,-23.5,3.14,0],[-12.8,0,-23.5,3.14,0],[-10.3,0,-23.5,3.14,0],[-7.8,0,-23.5,3.14,0],[-5.3,0,-23.5,3.14,0],[-2.8,0,-23.5,3.14,0],[-0.3,0,-23.5,3.14,0],[2.3,0,-23.5,3.14,0],[4.8,0,-23.5,3.14,0],[7.3,0,-23.5,3.14,0],[9.8,0,-23.5,3.14,0],[12.3,0,-23.5,3.14,0],[14.8,0,-23.5,3.14,0],[17.3,0,-23.5,3.14,0],[19.8,0,-23.5,3.14,0],[22.3,0,-23.5,3.14,0],[24.8,0,-23.5,3.14,0],[27.3,0,-23.5,3.14,0],[29.8,0,-23.5,3.14,0],[34.8,0,-23.5,3.14,0],[37.3,0,-23.5,3.14,0],[39.8,0,-23.5,3.14,0],[42.3,0,-23.5,3.14,0],[44.8,0,-23.5,3.14,0],[47.3,0,-23.5,3.14,0],[49.8,0,-23.5,3.14,0],[52.3,0,-23.5,3.14,0],[54.8,0,-23.5,3.14,0],[57.3,0,-23.5,3.14,0],[59.8,0,-23.5,3.14,0],[62.3,0,-23.5,3.14,0],[64.8,0,-23.5,3.14,0],[67.3,0,-23.5,3.14,0],[69.8,0,-23.5,3.14,0],[72.3,0,-23.5,3.14,0],[74.8,0,-23.5,3.14,0],[-17.8,0,-12.5,0,0],[-15.3,0,-12.5,0,0],[-12.8,0,-12.5,0,0],[-10.3,0,-12.5,0,0],[-7.8,0,-12.5,0,0],[-5.3,0,-12.5,0,0],[-2.8,0,-12.5,0,0],[-0.3,0,-12.5,0,0],[2.3,0,-12.5,0,0],[4.8,0,-12.5,0,0],[7.3,0,-12.5,0,0],[9.8,0,-12.5,0,0],[12.3,0,-12.5,0,0],[14.8,0,-12.5,0,0],[17.3,0,-12.5,0,0],[19.8,0,-12.5,0,0],[22.3,0,-12.5,0,0],[24.8,0,-12.5,0,0],[27.3,0,-12.5,0,0],[29.8,0,-12.5,0,0],[34.8,0,-12.5,0,0],[37.3,0,-12.5,0,0],[39.8,0,-12.5,0,0],[42.3,0,-12.5,0,0],[44.8,0,-12.5,0,0],[47.3,0,-12.5,0,0],[49.8,0,-12.5,0,0],[52.3,0,-12.5,0,0],[54.8,0,-12.5,0,0],[57.3,0,-12.5,0,0],[59.8,0,-12.5,0,0],[62.3,0,-12.5,0,0],[64.8,0,-12.5,0,0],[67.3,0,-12.5,0,0],[69.8,0,-12.5,0,0],[72.3,0,-12.5,0,0],[74.8,0,-12.5,0,0],[-17.8,0,-7.5,3.14,0],[-15.3,0,-7.5,3.14,0],[-12.8,0,-7.5,3.14,0],[-10.3,0,-7.5,3.14,0],[-7.8,0,-7.5,3.14,0],[-5.3,0,-7.5,3.14,0],[-2.8,0,-7.5,3.14,0],[-0.3,0,-7.5,3.14,0],[2.3,0,-7.5,3.14,0],[4.8,0,-7.5,3.14,0],[7.3,0,-7.5,3.14,0],[9.8,0,-7.5,3.14,0],[12.3,0,-7.5,3.14,0],[14.8,0,-7.5,3.14,0],[17.3,0,-7.5,3.14,0],[19.8,0,-7.5,3.14,0],[22.3,0,-7.5,3.14,0],[24.8,0,-7.5,3.14,0],[27.3,0,-7.5,3.14,0],[29.8,0,-7.5,3.14,0],[34.8,0,-7.5,3.14,0],[37.3,0,-7.5,3.14,0],[39.8,0,-7.5,3.14,0],[42.3,0,-7.5,3.14,0],[44.8,0,-7.5,3.14,0],[47.3,0,-7.5,3.14,0],[49.8,0,-7.5,3.14,0],[52.3,0,-7.5,3.14,0],[54.8,0,-7.5,3.14,0],[57.3,0,-7.5,3.14,0],[59.8,0,-7.5,3.14,0],[62.3,0,-7.5,3.14,0],[64.8,0,-7.5,3.14,0],[67.3,0,-7.5,3.14,0],[69.8,0,-7.5,3.14,0],[72.3,0,-7.5,3.14,0],[74.8,0,-7.5,3.14,0],[-17.8,0,3.5,0,0],[-15.3,0,3.5,0,0],[-12.8,0,3.5,0,0],[-10.3,0,3.5,0,0],[-7.8,0,3.5,0,0],[-5.3,0,3.5,0,0],[-2.8,0,3.5,0,0],[-0.3,0,3.5,0,0],[2.3,0,3.5,0,0],[4.8,0,3.5,0,0],[7.3,0,3.5,0,0],[9.8,0,3.5,0,0],[12.3,0,3.5,0,0],[14.8,0,3.5,0,0],[17.3,0,3.5,0,0],[19.8,0,3.5,0,0],[22.3,0,3.5,0,0],[24.8,0,3.5,0,0],[27.3,0,3.5,0,0],[29.8,0,3.5,0,0],[34.8,0,3.5,0,0],[37.3,0,3.5,0,0],[39.8,0,3.5,0,0],[42.3,0,3.5,0,0],[44.8,0,3.5,0,0],[47.3,0,3.5,0,0],[49.8,0,3.5,0,0],[52.3,0,3.5,0,0],[54.8,0,3.5,0,0],[57.3,0,3.5,0,0],[59.8,0,3.5,0,0],[62.3,0,3.5,0,0],[64.8,0,3.5,0,0],[67.3,0,3.5,0,0],[69.8,0,3.5,0,0],[72.3,0,3.5,0,0],[74.8,0,3.5,0,0],[-17.8,0,8.5,3.14,0],[-15.3,0,8.5,3.14,0],[-12.8,0,8.5,3.14,0],[-10.3,0,8.5,3.14,0],[-7.8,0,8.5,3.14,0],[-5.3,0,8.5,3.14,0],[-2.8,0,8.5,3.14,0],[-0.3,0,8.5,3.14,0],[2.3,0,8.5,3.14,0],[4.8,0,8.5,3.14,0],[7.3,0,8.5,3.14,0],[9.8,0,8.5,3.14,0],[12.3,0,8.5,3.14,0],[14.8,0,8.5,3.14,0],[17.3,0,8.5,3.14,0],[19.8,0,8.5,3.14,0],[22.3,0,8.5,3.14,0],[24.8,0,8.5,3.14,0],[27.3,0,8.5,3.14,0],[29.8,0,8.5,3.14,0],[34.8,0,8.5,3.14,0],[37.3,0,8.5,3.14,0],[39.8,0,8.5,3.14,0],[42.3,0,8.5,3.14,0],[44.8,0,8.5,3.14,0],[47.3,0,8.5,3.14,0],[49.8,0,8.5,3.14,0],[52.3,0,8.5,3.14,0],[54.8,0,8.5,3.14,0],[57.3,0,8.5,3.14,0],[59.8,0,8.5,3.14,0],[62.3,0,8.5,3.14,0],[64.8,0,8.5,3.14,0],[67.3,0,8.5,3.14,0],[69.8,0,8.5,3.14,0],[72.3,0,8.5,3.14,0],[74.8,0,8.5,3.14,0],[-17.8,0,19.5,0,0],[-15.3,0,19.5,0,0],[-12.8,0,19.5,0,0],[-10.3,0,19.5,0,0],[-7.8,0,19.5,0,0],[-5.3,0,19.5,0,0],[-2.8,0,19.5,0,0],[-0.3,0,19.5,0,0],[2.3,0,19.5,0,0],[4.8,0,19.5,0,0],[7.3,0,19.5,0,0],[9.8,0,19.5,0,0],[12.3,0,19.5,0,0],[14.8,0,19.5,0,0],[17.3,0,19.5,0,0],[19.8,0,19.5,0,0],[22.3,0,19.5,0,0],[24.8,0,19.5,0,0],[27.3,0,19.5,0,0],[29.8,0,19.5,0,0],[34.8,0,19.5,0,0],[37.3,0,19.5,0,0],[39.8,0,19.5,0,0],[42.3,0,19.5,0,0],[44.8,0,19.5,0,0],[47.3,0,19.5,0,0],[49.8,0,19.5,0,0],[52.3,0,19.5,0,0],[54.8,0,19.5,0,0],[57.3,0,19.5,0,0],[59.8,0,19.5,0,0],[62.3,0,19.5,0,0],[64.8,0,19.5,0,0],[67.3,0,19.5,0,0],[69.8,0,19.5,0,0],[72.3,0,19.5,0,0],[74.8,0,19.5,0,0],[-17.8,0,24.5,3.14,0],[-15.3,0,24.5,3.14,0],[-12.8,0,24.5,3.14,0],[-10.3,0,24.5,3.14,0],[-7.8,0,24.5,3.14,0],[-5.3,0,24.5,3.14,0],[-2.8,0,24.5,3.14,0],[-0.3,0,24.5,3.14,0],[2.3,0,24.5,3.14,0],[4.8,0,24.5,3.14,0],[7.3,0,24.5,3.14,0],[9.8,0,24.5,3.14,0],[12.3,0,24.5,3.14,0],[14.8,0,24.5,3.14,0],[17.3,0,24.5,3.14,0],[19.8,0,24.5,3.14,0],[22.3,0,24.5,3.14,0],[24.8,0,24.5,3.14,0],[27.3,0,24.5,3.14,0],[29.8,0,24.5,3.14,0],[34.8,0,24.5,3.14,0],[37.3,0,24.5,3.14,0],[39.8,0,24.5,3.14,0],[42.3,0,24.5,3.14,0],[44.8,0,24.5,3.14,0],[47.3,0,24.5,3.14,0],[49.8,0,24.5,3.14,0],[52.3,0,24.5,3.14,0],[54.8,0,24.5,3.14,0],[57.3,0,24.5,3.14,0],[59.8,0,24.5,3.14,0],[62.3,0,24.5,3.14,0],[64.8,0,24.5,3.14,0],[67.3,0,24.5,3.14,0],[69.8,0,24.5,3.14,0],[72.3,0,24.5,3.14,0],[74.8,0,24.5,3.14,0],[-17.8,0,35.5,0,0],[-15.3,0,35.5,0,0],[-12.8,0,35.5,0,0],[-10.3,0,35.5,0,0],[-7.8,0,35.5,0,0],[-5.3,0,35.5,0,0],[-2.8,0,35.5,0,0],[-0.3,0,35.5,0,0],[2.3,0,35.5,0,0],[4.8,0,35.5,0,0],[7.3,0,35.5,0,0],[9.8,0,35.5,0,0],[12.3,0,35.5,0,0],[14.8,0,35.5,0,0],[17.3,0,35.5,0,0],[19.8,0,35.5,0,0],[22.3,0,35.5,0,0],[24.8,0,35.5,0,0],[27.3,0,35.5,0,0],[29.8,0,35.5,0,0],[34.8,0,35.5,0,0],[37.3,0,35.5,0,0],[39.8,0,35.5,0,0],[42.3,0,35.5,0,0],[44.8,0,35.5,0,0],[47.3,0,35.5,0,0],[49.8,0,35.5,0,0],[52.3,0,35.5,0,0],[54.8,0,35.5,0,0],[57.3,0,35.5,0,0],[59.8,0,35.5,0,0],[62.3,0,35.5,0,0],[64.8,0,35.5,0,0],[67.3,0,35.5,0,0],[69.8,0,35.5,0,0],[72.3,0,35.5,0,0],[74.8,0,35.5,0,0],[12.3,0,-112.5,0,0],[14.8,0,-112.5,0,0],[17.3,0,-112.5,0,0],[19.8,0,-112.5,0,0],[22.3,0,-112.5,0,0],[24.8,0,-112.5,0,0],[27.3,0,-112.5,0,0],[29.8,0,-112.5,0,0],[32.3,0,-112.5,0,0],[34.8,0,-112.5,0,0],[37.3,0,-112.5,0,0],[39.8,0,-112.5,0,0],[42.3,0,-112.5,0,0],[44.8,0,-112.5,0,0],[47.3,0,-112.5,0,0],[49.8,0,-112.5,0,0],[52.3,0,-112.5,0,0],[54.8,0,-112.5,0,0],[57.3,0,-112.5,0,0],[59.8,0,-112.5,0,0],[64.8,0,-112.5,0,0],[67.3,0,-112.5,0,0],[69.8,0,-112.5,0,0],[72.3,0,-112.5,0,0],[74.8,0,-112.5,0,0],[77.3,0,-112.5,0,0],[12.3,0,-101.5,3.14,0],[14.8,0,-101.5,3.14,0],[17.3,0,-101.5,3.14,0],[19.8,0,-101.5,3.14,0],[22.3,0,-101.5,3.14,0],[24.8,0,-101.5,3.14,0],[27.3,0,-101.5,3.14,0],[29.8,0,-101.5,3.14,0],[32.3,0,-101.5,3.14,0],[34.8,0,-101.5,3.14,0],[37.3,0,-101.5,3.14,0],[39.8,0,-101.5,3.14,0],[42.3,0,-101.5,3.14,0],[44.8,0,-101.5,3.14,0],[47.3,0,-101.5,3.14,0],[49.8,0,-101.5,3.14,0],[52.3,0,-101.5,3.14,0],[54.8,0,-101.5,3.14,0],[57.3,0,-101.5,3.14,0],[59.8,0,-101.5,3.14,0],[64.8,0,-101.5,3.14,0],[67.3,0,-101.5,3.14,0],[69.8,0,-101.5,3.14,0],[72.3,0,-101.5,3.14,0],[74.8,0,-101.5,3.14,0],[77.3,0,-101.5,3.14,0],[12.3,0,-96.5,0,0],[14.8,0,-96.5,0,0],[17.3,0,-96.5,0,0],[19.8,0,-96.5,0,0],[22.3,0,-96.5,0,0],[24.8,0,-96.5,0,0],[27.3,0,-96.5,0,0],[29.8,0,-96.5,0,0],[32.3,0,-96.5,0,0],[34.8,0,-96.5,0,0],[37.3,0,-96.5,0,0],[39.8,0,-96.5,0,0],[42.3,0,-96.5,0,0],[44.8,0,-96.5,0,0],[47.3,0,-96.5,0,0],[49.8,0,-96.5,0,0],[52.3,0,-96.5,0,0],[54.8,0,-96.5,0,0],[57.3,0,-96.5,0,0],[59.8,0,-96.5,0,0],[64.8,0,-96.5,0,0],[67.3,0,-96.5,0,0],[69.8,0,-96.5,0,0],[72.3,0,-96.5,0,0],[74.8,0,-96.5,0,0],[77.3,0,-96.5,0,0],[12.3,0,-85.5,3.14,0],[14.8,0,-85.5,3.14,0],[17.3,0,-85.5,3.14,0],[19.8,0,-85.5,3.14,0],[22.3,0,-85.5,3.14,0],[24.8,0,-85.5,3.14,0],[27.3,0,-85.5,3.14,0],[29.8,0,-85.5,3.14,0],[32.3,0,-85.5,3.14,0],[34.8,0,-85.5,3.14,0],[37.3,0,-85.5,3.14,0],[39.8,0,-85.5,3.14,0],[42.3,0,-85.5,3.14,0],[44.8,0,-85.5,3.14,0],[47.3,0,-85.5,3.14,0],[49.8,0,-85.5,3.14,0],[52.3,0,-85.5,3.14,0],[54.8,0,-85.5,3.14,0],[57.3,0,-85.5,3.14,0],[59.8,0,-85.5,3.14,0],[64.8,0,-85.5,3.14,0],[67.3,0,-85.5,3.14,0],[69.8,0,-85.5,3.14,0],[72.3,0,-85.5,3.14,0],[74.8,0,-85.5,3.14,0],[77.3,0,-85.5,3.14,0],[12.3,0,-80.5,0,0],[14.8,0,-80.5,0,0],[17.3,0,-80.5,0,0],[19.8,0,-80.5,0,0],[22.3,0,-80.5,0,0],[24.8,0,-80.5,0,0],[27.3,0,-80.5,0,0],[29.8,0,-80.5,0,0],[32.3,0,-80.5,0,0],[34.8,0,-80.5,0,0],[37.3,0,-80.5,0,0],[39.8,0,-80.5,0,0],[42.3,0,-80.5,0,0],[44.8,0,-80.5,0,0],[47.3,0,-80.5,0,0],[49.8,0,-80.5,0,0],[52.3,0,-80.5,0,0],[54.8,0,-80.5,0,0],[57.3,0,-80.5,0,0],[59.8,0,-80.5,0,0],[64.8,0,-80.5,0,0],[67.3,0,-80.5,0,0],[69.8,0,-80.5,0,0],[72.3,0,-80.5,0,0],[74.8,0,-80.5,0,0],[77.3,0,-80.5,0,0],[12.3,0,-69.5,3.14,0],[14.8,0,-69.5,3.14,0],[17.3,0,-69.5,3.14,0],[19.8,0,-69.5,3.14,0],[22.3,0,-69.5,3.14,0],[24.8,0,-69.5,3.14,0],[27.3,0,-69.5,3.14,0],[29.8,0,-69.5,3.14,0],[32.3,0,-69.5,3.14,0],[34.8,0,-69.5,3.14,0],[37.3,0,-69.5,3.14,0],[39.8,0,-69.5,3.14,0],[42.3,0,-69.5,3.14,0],[44.8,0,-69.5,3.14,0],[47.3,0,-69.5,3.14,0],[49.8,0,-69.5,3.14,0],[52.3,0,-69.5,3.14,0],[54.8,0,-69.5,3.14,0],[57.3,0,-69.5,3.14,0],[59.8,0,-69.5,3.14,0],[64.8,0,-69.5,3.14,0],[67.3,0,-69.5,3.14,0],[69.8,0,-69.5,3.14,0],[72.3,0,-69.5,3.14,0],[74.8,0,-69.5,3.14,0],[77.3,0,-69.5,3.14,0],[-247.8,19,-110,0,1],[-247.8,15,-110,0,1],[-247.8,11,-110,0,1],[-247.8,7,-110,0,1],[-245.3,19,-110,0,1],[-245.3,15,-110,0,1],[-245.3,11,-110,0,1],[-245.3,7,-110,0,1],[-242.8,19,-110,0,1],[-242.8,15,-110,0,1],[-242.8,11,-110,0,1],[-242.8,7,-110,0,1],[-240.3,19,-110,0,1],[-240.3,15,-110,0,1],[-240.3,11,-110,0,1],[-240.3,7,-110,0,1],[-237.8,19,-110,0,1],[-237.8,15,-110,0,1],[-237.8,11,-110,0,1],[-237.8,7,-110,0,1],[-235.3,19,-110,0,1],[-235.3,15,-110,0,1],[-235.3,11,-110,0,1],[-235.3,7,-110,0,1],[-232.8,15.06,-110,0,1],[-232.8,11.06,-110,0,1],[-232.8,7.06,-110,0,1],[-215.3,19,-110,0,1],[-215.3,15,-110,0,1],[-215.3,11,-110,0,1],[-212.8,19,-110,0,1],[-212.8,15,-110,0,1],[-212.8,11,-110,0,1],[-210.3,19,-110,0,1],[-210.3,15,-110,0,1],[-210.3,11,-110,0,1],[-207.8,19,-110,0,1],[-207.8,15,-110,0,1],[-207.8,11,-110,0,1],[-205.3,19,-110,0,1],[-205.3,15,-110,0,1],[-205.3,11,-110,0,1],[-202.8,19,-110,0,1],[-202.8,15,-110,0,1],[-202.8,11,-110,0,1],[-200.3,19,-110,0,1],[-200.3,15,-110,0,1],[-200.3,11,-110,0,1],[-195.3,19,-110,0,1],[-195.3,15,-110,0,1],[-195.3,11,-110,0,1],[-195.3,7,-110,0,1],[-192.8,19,-110,0,1],[-192.8,15,-110,0,1],[-192.8,11,-110,0,1],[-192.8,7,-110,0,1],[-190.3,19,-110,0,1],[-190.3,15,-110,0,1],[-190.3,11,-110,0,1],[-190.3,7,-110,0,1],[-187.8,19,-110,0,1],[-187.8,15,-110,0,1],[-187.8,11,-110,0,1],[-187.8,7,-110,0,1],[-185.3,19,-110,0,1],[-185.3,15,-110,0,1],[-185.3,11,-110,0,1],[-185.3,7,-110,0,1],[-182.8,19,-110,0,1],[-182.8,15,-110,0,1],[-182.8,11,-110,0,1],[-182.8,7,-110,0,1],[-180.3,19,-110,0,1],[-180.3,15,-110,0,1],[-180.3,11,-110,0,1],[-180.3,7,-110,0,1],[-177.8,19,-110,0,1],[-177.8,15,-110,0,1],[-177.8,11,-110,0,1],[-177.8,7,-110,0,1],[-175.3,19,-110,0,1],[-175.3,15,-110,0,1],[-175.3,11,-110,0,1],[-175.3,7,-110,0,1],[-172.8,19,-110,0,1],[-172.8,15,-110,0,1],[-172.8,11,-110,0,1],[-172.8,7,-110,0,1],[-170.3,19,-110,0,1],[-170.3,15,-110,0,1],[-170.3,11,-110,0,1],[-170.3,7,-110,0,1],[-167.8,19,-110,0,1],[-167.8,15,-110,0,1],[-167.8,11,-110,0,1],[-167.8,7,-110,0,1],[-165.3,19,-110,0,1],[-165.3,15,-110,0,1],[-165.3,11,-110,0,1],[-165.3,7,-110,0,1],[-162.8,19,-110,0,1],[-162.8,15,-110,0,1],[-162.8,11,-110,0,1],[-162.8,7,-110,0,1],[-160.3,19,-110,0,1],[-160.3,15,-110,0,1],[-160.3,11,-110,0,1],[-160.3,7,-110,0,1],[-157.8,19,-110,0,1],[-157.8,15,-110,0,1],[-157.8,11,-110,0,1],[-157.8,7,-110,0,1],[-155.3,19,-110,0,1],[-155.3,15,-110,0,1],[-155.3,11,-110,0,1],[-155.3,7,-110,0,1],[-152.8,19,-110,0,1],[-152.8,15,-110,0,1],[-152.8,11,-110,0,1],[-152.8,7,-110,0,1],[-150.3,19,-110,0,1],[-150.3,15,-110,0,1],[-150.3,11,-110,0,1],[-150.3,7,-110,0,1],[-147.8,19,-110,0,1],[-147.8,15,-110,0,1],[-147.8,11,-110,0,1],[-147.8,7,-110,0,1],[-142.8,19,-110,0,1],[-142.8,15,-110,0,1],[-142.8,11,-110,0,1],[-142.8,7,-110,0,1],[-140.3,19,-110,0,1],[-140.3,15,-110,0,1],[-140.3,11,-110,0,1],[-140.3,7,-110,0,1],[-137.8,19,-110,0,1],[-137.8,15,-110,0,1],[-137.8,11,-110,0,1],[-137.8,7,-110,0,1],[-135.3,19,-110,0,1],[-135.3,15,-110,0,1],[-135.3,11,-110,0,1],[-135.3,7,-110,0,1],[-132.8,19,-110,0,1],[-132.8,15,-110,0,1],[-132.8,11,-110,0,1],[-132.8,7,-110,0,1],[-130.3,19,-110,0,1],[-130.3,15,-110,0,1],[-130.3,11,-110,0,1],[-130.3,7,-110,0,1],[-127.8,19,-110,0,1],[-127.8,15,-110,0,1],[-127.8,11,-110,0,1],[-127.8,7,-110,0,1],[-125.3,19,-110,0,1],[-125.3,15,-110,0,1],[-125.3,11,-110,0,1],[-125.3,7,-110,0,1],[-122.8,19,-110,0,1],[-122.8,15,-110,0,1],[-122.8,11,-110,0,1],[-120.3,19,-110,0,1],[-120.3,15,-110,0,1],[-120.3,11,-110,0,1],[-117.8,19,-110,0,1],[-117.8,15,-110,0,1],[-117.8,11,-110,0,1],[-115.3,19,-110,0,1],[-115.3,15,-110,0,1],[-115.3,11,-110,0,1],[-112.8,19,-110,0,1],[-112.8,15,-110,0,1],[-112.8,11,-110,0,1],[-110.3,19,-110,0,1],[-110.3,15,-110,0,1],[-110.3,11,-110,0,1],[-107.8,19,-110,0,1],[-107.8,15,-110,0,1],[-107.8,11,-110,0,1],[-87.8,19,-110,0,1],[-87.8,15,-110,0,1],[-87.8,11,-110,0,1],[-87.8,7,-110,0,1],[-85.3,19,-110,0,1],[-85.3,15,-110,0,1],[-85.3,11,-110,0,1],[-85.3,7,-110,0,1],[-82.8,19,-110,0,1],[-82.8,15,-110,0,1],[-82.8,11,-110,0,1],[-82.8,7,-110,0,1],[-80.3,19,-110,0,1],[-80.3,15,-110,0,1],[-80.3,11,-110,0,1],[-80.3,7,-110,0,1],[-77.8,19,-110,0,1],[-77.8,15,-110,0,1],[-77.8,11,-110,0,1],[-77.8,7,-110,0,1],[-75.3,19,-110,0,1],[-75.3,15,-110,0,1],[-75.3,11,-110,0,1],[-75.3,7,-110,0,1],[-247.8,19,-99,3.14,1],[-247.8,15,-99,3.14,1],[-247.8,11,-99,3.14,1],[-247.8,7,-99,3.14,1],[-245.3,19,-99,3.14,1],[-245.3,15,-99,3.14,1],[-245.3,11,-99,3.14,1],[-245.3,7,-99,3.14,1],[-242.8,19,-99,3.14,1],[-242.8,15,-99,3.14,1],[-242.8,11,-99,3.14,1],[-242.8,7,-99,3.14,1],[-240.3,19,-99,3.14,1],[-240.3,15,-99,3.14,1],[-240.3,11,-99,3.14,1],[-240.3,7,-99,3.14,1],[-237.8,19,-99,3.14,1],[-237.8,15,-99,3.14,1],[-237.8,11,-99,3.14,1],[-237.8,7,-99,3.14,1],[-235.3,19,-99,3.14,1],[-235.3,15,-99,3.14,1],[-235.3,11,-99,3.14,1],[-235.3,7,-99,3.14,1],[-232.8,19,-99,3.14,1],[-232.8,15,-99,3.14,1],[-232.8,11,-99,3.14,1],[-232.8,7,-99,3.14,1],[-230.3,19,-99,3.14,1],[-230.3,15,-99,3.14,1],[-230.3,11,-99,3.14,1],[-230.3,7,-99,3.14,1],[-227.8,19,-99,3.14,1],[-227.8,15,-99,3.14,1],[-227.8,11,-99,3.14,1],[-227.8,7,-99,3.14,1],[-225.3,19,-99,3.14,1],[-225.3,15,-99,3.14,1],[-225.3,11,-99,3.14,1],[-225.3,7,-99,3.14,1],[-222.8,19,-99,3.14,1],[-222.8,15,-99,3.14,1],[-222.8,11,-99,3.14,1],[-222.8,7,-99,3.14,1],[-220.3,19,-99,3.14,1],[-220.3,15,-99,3.14,1],[-220.3,11,-99,3.14,1],[-220.3,7,-99,3.14,1],[-217.8,19,-99,3.14,1],[-217.8,15,-99,3.14,1],[-217.8,11,-99,3.14,1],[-217.8,7,-99,3.14,1],[-215.3,19,-99,3.14,1],[-215.3,15,-99,3.14,1],[-215.3,11,-99,3.14,1],[-215.3,7,-99,3.14,1],[-212.8,19,-99,3.14,1],[-212.8,15,-99,3.14,1],[-212.8,11,-99,3.14,1],[-212.8,7,-99,3.14,1],[-210.3,19,-99,3.14,1],[-210.3,15,-99,3.14,1],[-210.3,11,-99,3.14,1],[-210.3,7,-99,3.14,1],[-207.8,19,-99,3.14,1],[-207.8,15,-99,3.14,1],[-207.8,11,-99,3.14,1],[-207.8,7,-99,3.14,1],[-205.3,19,-99,3.14,1],[-205.3,15,-99,3.14,1],[-205.3,11,-99,3.14,1],[-205.3,7,-99,3.14,1],[-202.8,19,-99,3.14,1],[-202.8,15,-99,3.14,1],[-202.8,11,-99,3.14,1],[-202.8,7,-99,3.14,1],[-200.3,19,-99,3.14,1],[-200.3,15,-99,3.14,1],[-200.3,11,-99,3.14,1],[-200.3,7,-99,3.14,1],[-195.3,19,-99,3.14,1],[-195.3,15,-99,3.14,1],[-195.3,11,-99,3.14,1],[-195.3,7,-99,3.14,1],[-192.8,19,-99,3.14,1],[-192.8,15,-99,3.14,1],[-192.8,11,-99,3.14,1],[-192.8,7,-99,3.14,1],[-190.3,19,-99,3.14,1],[-190.3,15,-99,3.14,1],[-190.3,11,-99,3.14,1],[-190.3,7,-99,3.14,1],[-187.8,19,-99,3.14,1],[-187.8,15,-99,3.14,1],[-187.8,11,-99,3.14,1],[-187.8,7,-99,3.14,1],[-185.3,19,-99,3.14,1],[-185.3,15,-99,3.14,1],[-185.3,11,-99,3.14,1],[-185.3,7,-99,3.14,1],[-182.8,19,-99,3.14,1],[-182.8,15,-99,3.14,1],[-182.8,11,-99,3.14,1],[-182.8,7,-99,3.14,1],[-180.3,19,-99,3.14,1],[-180.3,15,-99,3.14,1],[-180.3,11,-99,3.14,1],[-180.3,7,-99,3.14,1],[-177.8,19,-99,3.14,1],[-177.8,15,-99,3.14,1],[-177.8,11,-99,3.14,1],[-177.8,7,-99,3.14,1],[-175.3,19,-99,3.14,1],[-175.3,15,-99,3.14,1],[-175.3,11,-99,3.14,1],[-175.3,7,-99,3.14,1],[-172.8,19,-99,3.14,1],[-172.8,15,-99,3.14,1],[-172.8,11,-99,3.14,1],[-172.8,7,-99,3.14,1],[-170.3,19,-99,3.14,1],[-170.3,15,-99,3.14,1],[-170.3,11,-99,3.14,1],[-170.3,7,-99,3.14,1],[-167.8,19,-99,3.14,1],[-167.8,15,-99,3.14,1],[-167.8,11,-99,3.14,1],[-167.8,7,-99,3.14,1],[-165.3,19,-99,3.14,1],[-165.3,15,-99,3.14,1],[-165.3,11,-99,3.14,1],[-165.3,7,-99,3.14,1],[-162.8,19,-99,3.14,1],[-162.8,15,-99,3.14,1],[-162.8,11,-99,3.14,1],[-162.8,7,-99,3.14,1],[-160.3,19,-99,3.14,1],[-160.3,15,-99,3.14,1],[-160.3,11,-99,3.14,1],[-160.3,7,-99,3.14,1],[-157.8,19,-99,3.14,1],[-157.8,15,-99,3.14,1],[-157.8,11,-99,3.14,1],[-157.8,7,-99,3.14,1],[-155.3,19,-99,3.14,1],[-155.3,15,-99,3.14,1],[-155.3,11,-99,3.14,1],[-155.3,7,-99,3.14,1],[-152.8,19,-99,3.14,1],[-152.8,15,-99,3.14,1],[-152.8,11,-99,3.14,1],[-152.8,7,-99,3.14,1],[-150.3,19,-99,3.14,1],[-150.3,15,-99,3.14,1],[-150.3,11,-99,3.14,1],[-150.3,7,-99,3.14,1],[-147.8,19,-99,3.14,1],[-147.8,15,-99,3.14,1],[-147.8,11,-99,3.14,1],[-147.8,7,-99,3.14,1],[-142.8,19,-99,3.14,1],[-142.8,15,-99,3.14,1],[-142.8,11,-99,3.14,1],[-142.8,7,-99,3.14,1],[-140.3,19,-99,3.14,1],[-140.3,15,-99,3.14,1],[-140.3,11,-99,3.14,1],[-140.3,7,-99,3.14,1],[-137.8,19,-99,3.14,1],[-137.8,15,-99,3.14,1],[-137.8,11,-99,3.14,1],[-137.8,7,-99,3.14,1],[-135.3,19,-99,3.14,1],[-135.3,15,-99,3.14,1],[-135.3,11,-99,3.14,1],[-135.3,7,-99,3.14,1],[-132.8,19,-99,3.14,1],[-132.8,15,-99,3.14,1],[-132.8,11,-99,3.14,1],[-132.8,7,-99,3.14,1],[-130.3,19,-99,3.14,1],[-130.3,15,-99,3.14,1],[-130.3,11,-99,3.14,1],[-130.3,7,-99,3.14,1],[-127.8,19,-99,3.14,1],[-127.8,15,-99,3.14,1],[-127.8,11,-99,3.14,1],[-127.8,7,-99,3.14,1],[-125.3,19,-99,3.14,1],[-125.3,15,-99,3.14,1],[-125.3,11,-99,3.14,1],[-125.3,7,-99,3.14,1],[-122.8,19,-99,3.14,1],[-122.8,15,-99,3.14,1],[-122.8,11,-99,3.14,1],[-122.8,7,-99,3.14,1],[-120.3,19,-99,3.14,1],[-120.3,15,-99,3.14,1],[-120.3,11,-99,3.14,1],[-120.3,7,-99,3.14,1],[-117.8,19,-99,3.14,1],[-117.8,15,-99,3.14,1],[-117.8,11,-99,3.14,1],[-117.8,7,-99,3.14,1],[-115.3,19,-99,3.14,1],[-115.3,15,-99,3.14,1],[-115.3,11,-99,3.14,1],[-115.3,7,-99,3.14,1],[-112.8,19,-99,3.14,1],[-112.8,15,-99,3.14,1],[-112.8,11,-99,3.14,1],[-112.8,7,-99,3.14,1],[-110.3,19,-99,3.14,1],[-110.3,15,-99,3.14,1],[-110.3,11,-99,3.14,1],[-110.3,7,-99,3.14,1],[-107.8,19,-99,3.14,1],[-107.8,15,-99,3.14,1],[-107.8,11,-99,3.14,1],[-107.8,7,-99,3.14,1],[-105.3,19,-99,3.14,1],[-105.3,15,-99,3.14,1],[-105.3,11,-99,3.14,1],[-105.3,7,-99,3.14,1],[-102.8,19,-99,3.14,1],[-102.8,15,-99,3.14,1],[-102.8,11,-99,3.14,1],[-102.8,7,-99,3.14,1],[-100.3,19,-99,3.14,1],[-100.3,15,-99,3.14,1],[-100.3,11,-99,3.14,1],[-100.3,7,-99,3.14,1],[-97.8,19,-99,3.14,1],[-97.8,15,-99,3.14,1],[-97.8,11,-99,3.14,1],[-97.8,7,-99,3.14,1],[-95.3,19,-99,3.14,1],[-95.3,15,-99,3.14,1],[-95.3,11,-99,3.14,1],[-95.3,7,-99,3.14,1],[-90.3,19,-99,3.14,1],[-90.3,15,-99,3.14,1],[-90.3,11,-99,3.14,1],[-90.3,7,-99,3.14,1],[-87.8,19,-99,3.14,1],[-87.8,15,-99,3.14,1],[-87.8,11,-99,3.14,1],[-87.8,7,-99,3.14,1],[-85.3,19,-99,3.14,1],[-85.3,15,-99,3.14,1],[-85.3,11,-99,3.14,1],[-85.3,7,-99,3.14,1],[-82.8,19,-99,3.14,1],[-82.8,15,-99,3.14,1],[-82.8,11,-99,3.14,1],[-82.8,7,-99,3.14,1],[-80.3,19,-99,3.14,1],[-80.3,15,-99,3.14,1],[-80.3,11,-99,3.14,1],[-80.3,7,-99,3.14,1],[-77.8,19,-99,3.14,1],[-77.8,15,-99,3.14,1],[-77.8,11,-99,3.14,1],[-77.8,7,-99,3.14,1],[-75.3,19,-99,3.14,1],[-75.3,15,-99,3.14,1],[-75.3,11,-99,3.14,1],[-75.3,7,-99,3.14,1],[-247.8,19,-94,0,1],[-247.8,15,-94,0,1],[-247.8,11,-94,0,1],[-247.8,7,-94,0,1],[-245.3,19,-94,0,1],[-245.3,15,-94,0,1],[-245.3,11,-94,0,1],[-245.3,7,-94,0,1],[-242.8,19,-94,0,1],[-242.8,15,-94,0,1],[-242.8,11,-94,0,1],[-242.8,7,-94,0,1],[-240.3,19,-94,0,1],[-240.3,15,-94,0,1],[-240.3,11,-94,0,1],[-240.3,7,-94,0,1],[-237.8,19,-94,0,1],[-237.8,15,-94,0,1],[-237.8,11,-94,0,1],[-237.8,7,-94,0,1],[-235.3,19,-94,0,1],[-235.3,15,-94,0,1],[-235.3,11,-94,0,1],[-235.3,7,-94,0,1],[-232.8,19,-94,0,1],[-232.8,15,-94,0,1],[-232.8,11,-94,0,1],[-232.8,7,-94,0,1],[-230.3,19,-94,0,1],[-230.3,15,-94,0,1],[-230.3,11,-94,0,1],[-230.3,7,-94,0,1],[-227.8,19,-94,0,1],[-227.8,15,-94,0,1],[-227.8,11,-94,0,1],[-227.8,7,-94,0,1],[-225.3,19,-94,0,1],[-225.3,15,-94,0,1],[-225.3,11,-94,0,1],[-225.3,7,-94,0,1],[-222.8,19,-94,0,1],[-222.8,15,-94,0,1],[-222.8,11,-94,0,1],[-222.8,7,-94,0,1],[-220.3,19,-94,0,1],[-220.3,15,-94,0,1],[-220.3,11,-94,0,1],[-220.3,7,-94,0,1],[-217.8,19,-94,0,1],[-217.8,15,-94,0,1],[-217.8,11,-94,0,1],[-217.8,7,-94,0,1],[-215.3,19,-94,0,1],[-215.3,15,-94,0,1],[-215.3,11,-94,0,1],[-215.3,7,-94,0,1],[-212.8,19,-94,0,1],[-212.8,15,-94,0,1],[-212.8,11,-94,0,1],[-212.8,7,-94,0,1],[-210.3,19,-94,0,1],[-210.3,15,-94,0,1],[-210.3,11,-94,0,1],[-210.3,7,-94,0,1],[-207.8,19,-94,0,1],[-207.8,15,-94,0,1],[-207.8,11,-94,0,1],[-207.8,7,-94,0,1],[-205.3,19,-94,0,1],[-205.3,15,-94,0,1],[-205.3,11,-94,0,1],[-205.3,7,-94,0,1],[-202.8,19,-94,0,1],[-202.8,15,-94,0,1],[-202.8,11,-94,0,1],[-202.8,7,-94,0,1],[-200.3,19,-94,0,1],[-200.3,15,-94,0,1],[-200.3,11,-94,0,1],[-200.3,7,-94,0,1],[-195.3,19,-94,0,1],[-195.3,15,-94,0,1],[-195.3,11,-94,0,1],[-195.3,7,-94,0,1],[-192.8,19,-94,0,1],[-192.8,15,-94,0,1],[-192.8,11,-94,0,1],[-192.8,7,-94,0,1],[-190.3,19,-94,0,1],[-190.3,15,-94,0,1],[-190.3,11,-94,0,1],[-190.3,7,-94,0,1],[-187.8,19,-94,0,1],[-187.8,15,-94,0,1],[-187.8,11,-94,0,1],[-187.8,7,-94,0,1],[-185.3,19,-94,0,1],[-185.3,15,-94,0,1],[-185.3,11,-94,0,1],[-185.3,7,-94,0,1],[-182.8,19,-94,0,1],[-182.8,15,-94,0,1],[-182.8,11,-94,0,1],[-182.8,7,-94,0,1],[-180.3,19,-94,0,1],[-180.3,15,-94,0,1],[-180.3,11,-94,0,1],[-180.3,7,-94,0,1],[-177.8,19,-94,0,1],[-177.8,15,-94,0,1],[-177.8,11,-94,0,1],[-177.8,7,-94,0,1],[-175.3,19,-94,0,1],[-175.3,15,-94,0,1],[-175.3,11,-94,0,1],[-175.3,7,-94,0,1],[-172.8,19,-94,0,1],[-172.8,15,-94,0,1],[-172.8,11,-94,0,1],[-172.8,7,-94,0,1],[-170.3,19,-94,0,1],[-170.3,15,-94,0,1],[-170.3,11,-94,0,1],[-170.3,7,-94,0,1],[-167.8,19,-94,0,1],[-167.8,15,-94,0,1],[-167.8,11,-94,0,1],[-167.8,7,-94,0,1],[-165.3,19,-94,0,1],[-165.3,15,-94,0,1],[-165.3,11,-94,0,1],[-165.3,7,-94,0,1],[-162.8,19,-94,0,1],[-162.8,15,-94,0,1],[-162.8,11,-94,0,1],[-162.8,7,-94,0,1],[-160.3,19,-94,0,1],[-160.3,15,-94,0,1],[-160.3,11,-94,0,1],[-160.3,7,-94,0,1],[-157.8,19,-94,0,1],[-157.8,15,-94,0,1],[-157.8,11,-94,0,1],[-157.8,7,-94,0,1],[-155.3,19,-94,0,1],[-155.3,15,-94,0,1],[-155.3,11,-94,0,1],[-155.3,7,-94,0,1],[-152.8,19,-94,0,1],[-152.8,15,-94,0,1],[-152.8,11,-94,0,1],[-152.8,7,-94,0,1],[-150.3,19,-94,0,1],[-150.3,15,-94,0,1],[-150.3,11,-94,0,1],[-150.3,7,-94,0,1],[-147.8,19,-94,0,1],[-147.8,15,-94,0,1],[-147.8,11,-94,0,1],[-147.8,7,-94,0,1],[-142.8,19,-94,0,1],[-142.8,15,-94,0,1],[-142.8,11,-94,0,1],[-142.8,7,-94,0,1],[-140.3,19,-94,0,1],[-140.3,15,-94,0,1],[-140.3,11,-94,0,1],[-140.3,7,-94,0,1],[-137.8,19,-94,0,1],[-137.8,15,-94,0,1],[-137.8,11,-94,0,1],[-137.8,7,-94,0,1],[-135.3,19,-94,0,1],[-135.3,15,-94,0,1],[-135.3,11,-94,0,1],[-135.3,7,-94,0,1],[-132.8,19,-94,0,1],[-132.8,15,-94,0,1],[-132.8,11,-94,0,1],[-132.8,7,-94,0,1],[-130.3,19,-94,0,1],[-130.3,15,-94,0,1],[-130.3,11,-94,0,1],[-130.3,7,-94,0,1],[-127.8,19,-94,0,1],[-127.8,15,-94,0,1],[-127.8,11,-94,0,1],[-127.8,7,-94,0,1],[-125.3,19,-94,0,1],[-125.3,15,-94,0,1],[-125.3,11,-94,0,1],[-125.3,7,-94,0,1],[-122.8,19,-94,0,1],[-122.8,15,-94,0,1],[-122.8,11,-94,0,1],[-122.8,7,-94,0,1],[-120.3,19,-94,0,1],[-120.3,15,-94,0,1],[-120.3,11,-94,0,1],[-120.3,7,-94,0,1],[-117.8,19,-94,0,1],[-117.8,15,-94,0,1],[-117.8,11,-94,0,1],[-117.8,7,-94,0,1],[-115.3,19,-94,0,1],[-115.3,15,-94,0,1],[-115.3,11,-94,0,1],[-115.3,7,-94,0,1],[-112.8,19,-94,0,1],[-112.8,15,-94,0,1],[-112.8,11,-94,0,1],[-112.8,7,-94,0,1],[-110.3,19,-94,0,1],[-110.3,15,-94,0,1],[-110.3,11,-94,0,1],[-110.3,7,-94,0,1],[-107.8,19,-94,0,1],[-107.8,15,-94,0,1],[-107.8,11,-94,0,1],[-107.8,7,-94,0,1],[-105.3,19,-94,0,1],[-105.3,15,-94,0,1],[-105.3,11,-94,0,1],[-105.3,7,-94,0,1],[-102.8,19,-94,0,1],[-102.8,15,-94,0,1],[-102.8,11,-94,0,1],[-102.8,7,-94,0,1],[-100.3,19,-94,0,1],[-100.3,15,-94,0,1],[-100.3,11,-94,0,1],[-100.3,7,-94,0,1],[-97.8,19,-94,0,1],[-97.8,15,-94,0,1],[-97.8,11,-94,0,1],[-97.8,7,-94,0,1],[-95.3,19,-94,0,1],[-95.3,15,-94,0,1],[-95.3,11,-94,0,1],[-95.3,7,-94,0,1],[-90.3,19,-94,0,1],[-90.3,15,-94,0,1],[-90.3,11,-94,0,1],[-90.3,7,-94,0,1],[-87.8,19,-94,0,1],[-87.8,15,-94,0,1],[-87.8,11,-94,0,1],[-87.8,7,-94,0,1],[-85.3,19,-94,0,1],[-85.3,15,-94,0,1],[-85.3,11,-94,0,1],[-85.3,7,-94,0,1],[-82.8,19,-94,0,1],[-82.8,15,-94,0,1],[-82.8,11,-94,0,1],[-82.8,7,-94,0,1],[-80.3,19,-94,0,1],[-80.3,15,-94,0,1],[-80.3,11,-94,0,1],[-80.3,7,-94,0,1],[-77.8,19,-94,0,1],[-77.8,15,-94,0,1],[-77.8,11,-94,0,1],[-77.8,7,-94,0,1],[-75.3,19,-94,0,1],[-75.3,15,-94,0,1],[-75.3,11,-94,0,1],[-75.3,7,-94,0,1],[-247.8,19,-83,3.14,1],[-247.8,15,-83,3.14,1],[-247.8,11,-83,3.14,1],[-247.8,7,-83,3.14,1],[-245.3,19,-83,3.14,1],[-245.3,15,-83,3.14,1],[-245.3,11,-83,3.14,1],[-245.3,7,-83,3.14,1],[-242.8,19,-83,3.14,1],[-242.8,15,-83,3.14,1],[-242.8,11,-83,3.14,1],[-242.8,7,-83,3.14,1],[-240.3,19,-83,3.14,1],[-240.3,15,-83,3.14,1],[-240.3,11,-83,3.14,1],[-240.3,7,-83,3.14,1],[-237.8,19,-83,3.14,1],[-237.8,15,-83,3.14,1],[-237.8,11,-83,3.14,1],[-237.8,7,-83,3.14,1],[-235.3,19,-83,3.14,1],[-235.3,15,-83,3.14,1],[-235.3,11,-83,3.14,1],[-235.3,7,-83,3.14,1],[-232.8,19,-83,3.14,1],[-232.8,15,-83,3.14,1],[-232.8,11,-83,3.14,1],[-232.8,7,-83,3.14,1],[-230.3,19,-83,3.14,1],[-230.3,15,-83,3.14,1],[-230.3,11,-83,3.14,1],[-230.3,7,-83,3.14,1],[-227.8,19,-83,3.14,1],[-227.8,15,-83,3.14,1],[-227.8,11,-83,3.14,1],[-227.8,7,-83,3.14,1],[-225.3,19,-83,3.14,1],[-225.3,15,-83,3.14,1],[-225.3,11,-83,3.14,1],[-225.3,7,-83,3.14,1],[-222.8,19,-83,3.14,1],[-222.8,15,-83,3.14,1],[-222.8,11,-83,3.14,1],[-222.8,7,-83,3.14,1],[-220.3,19,-83,3.14,1],[-220.3,15,-83,3.14,1],[-220.3,11,-83,3.14,1],[-220.3,7,-83,3.14,1],[-217.8,19,-83,3.14,1],[-217.8,15,-83,3.14,1],[-217.8,11,-83,3.14,1],[-217.8,7,-83,3.14,1],[-215.3,19,-83,3.14,1],[-215.3,15,-83,3.14,1],[-215.3,11,-83,3.14,1],[-215.3,7,-83,3.14,1],[-212.8,19,-83,3.14,1],[-212.8,15,-83,3.14,1],[-212.8,11,-83,3.14,1],[-212.8,7,-83,3.14,1],[-210.3,19,-83,3.14,1],[-210.3,15,-83,3.14,1],[-210.3,11,-83,3.14,1],[-210.3,7,-83,3.14,1],[-207.8,19,-83,3.14,1],[-207.8,15,-83,3.14,1],[-207.8,11,-83,3.14,1],[-207.8,7,-83,3.14,1],[-205.3,19,-83,3.14,1],[-205.3,15,-83,3.14,1],[-205.3,11,-83,3.14,1],[-205.3,7,-83,3.14,1],[-202.8,19,-83,3.14,1],[-202.8,15,-83,3.14,1],[-202.8,11,-83,3.14,1],[-202.8,7,-83,3.14,1],[-200.3,19,-83,3.14,1],[-200.3,15,-83,3.14,1],[-200.3,11,-83,3.14,1],[-200.3,7,-83,3.14,1],[-195.3,19,-83,3.14,1],[-195.3,15,-83,3.14,1],[-195.3,11,-83,3.14,1],[-195.3,7,-83,3.14,1],[-192.8,19,-83,3.14,1],[-192.8,15,-83,3.14,1],[-192.8,11,-83,3.14,1],[-192.8,7,-83,3.14,1],[-190.3,19,-83,3.14,1],[-190.3,15,-83,3.14,1],[-190.3,11,-83,3.14,1],[-190.3,7,-83,3.14,1],[-187.8,19,-83,3.14,1],[-187.8,15,-83,3.14,1],[-187.8,11,-83,3.14,1],[-187.8,7,-83,3.14,1],[-185.3,19,-83,3.14,1],[-185.3,15,-83,3.14,1],[-185.3,11,-83,3.14,1],[-185.3,7,-83,3.14,1],[-182.8,19,-83,3.14,1],[-182.8,15,-83,3.14,1],[-182.8,11,-83,3.14,1],[-182.8,7,-83,3.14,1],[-180.3,19,-83,3.14,1],[-180.3,15,-83,3.14,1],[-180.3,11,-83,3.14,1],[-180.3,7,-83,3.14,1],[-177.8,19,-83,3.14,1],[-177.8,15,-83,3.14,1],[-177.8,11,-83,3.14,1],[-177.8,7,-83,3.14,1],[-175.3,19,-83,3.14,1],[-175.3,15,-83,3.14,1],[-175.3,11,-83,3.14,1],[-175.3,7,-83,3.14,1],[-172.8,19,-83,3.14,1],[-172.8,15,-83,3.14,1],[-172.8,11,-83,3.14,1],[-172.8,7,-83,3.14,1],[-170.3,19,-83,3.14,1],[-170.3,15,-83,3.14,1],[-170.3,11,-83,3.14,1],[-170.3,7,-83,3.14,1],[-167.8,19,-83,3.14,1],[-167.8,15,-83,3.14,1],[-167.8,11,-83,3.14,1],[-167.8,7,-83,3.14,1],[-165.3,19,-83,3.14,1],[-165.3,15,-83,3.14,1],[-165.3,11,-83,3.14,1],[-165.3,7,-83,3.14,1],[-162.8,19,-83,3.14,1],[-162.8,15,-83,3.14,1],[-162.8,11,-83,3.14,1],[-162.8,7,-83,3.14,1],[-160.3,19,-83,3.14,1],[-160.3,15,-83,3.14,1],[-160.3,11,-83,3.14,1],[-160.3,7,-83,3.14,1],[-157.8,19,-83,3.14,1],[-157.8,15,-83,3.14,1],[-157.8,11,-83,3.14,1],[-157.8,7,-83,3.14,1],[-155.3,19,-83,3.14,1],[-155.3,15,-83,3.14,1],[-155.3,11,-83,3.14,1],[-155.3,7,-83,3.14,1],[-152.8,19,-83,3.14,1],[-152.8,15,-83,3.14,1],[-152.8,11,-83,3.14,1],[-152.8,7,-83,3.14,1],[-150.3,19,-83,3.14,1],[-150.3,15,-83,3.14,1],[-150.3,11,-83,3.14,1],[-150.3,7,-83,3.14,1],[-147.8,19,-83,3.14,1],[-147.8,15,-83,3.14,1],[-147.8,11,-83,3.14,1],[-147.8,7,-83,3.14,1],[-142.8,19,-83,3.14,1],[-142.8,15,-83,3.14,1],[-142.8,11,-83,3.14,1],[-142.8,7,-83,3.14,1],[-140.3,19,-83,3.14,1],[-140.3,15,-83,3.14,1],[-140.3,11,-83,3.14,1],[-140.3,7,-83,3.14,1],[-137.8,19,-83,3.14,1],[-137.8,15,-83,3.14,1],[-137.8,11,-83,3.14,1],[-137.8,7,-83,3.14,1],[-135.3,19,-83,3.14,1],[-135.3,15,-83,3.14,1],[-135.3,11,-83,3.14,1],[-135.3,7,-83,3.14,1],[-132.8,19,-83,3.14,1],[-132.8,15,-83,3.14,1],[-132.8,11,-83,3.14,1],[-132.8,7,-83,3.14,1],[-130.3,19,-83,3.14,1],[-130.3,15,-83,3.14,1],[-130.3,11,-83,3.14,1],[-130.3,7,-83,3.14,1],[-127.8,19,-83,3.14,1],[-127.8,15,-83,3.14,1],[-127.8,11,-83,3.14,1],[-127.8,7,-83,3.14,1],[-125.3,19,-83,3.14,1],[-125.3,15,-83,3.14,1],[-125.3,11,-83,3.14,1],[-125.3,7,-83,3.14,1],[-122.8,19,-83,3.14,1],[-122.8,15,-83,3.14,1],[-122.8,11,-83,3.14,1],[-122.8,7,-83,3.14,1],[-120.3,19,-83,3.14,1],[-120.3,15,-83,3.14,1],[-120.3,11,-83,3.14,1],[-120.3,7,-83,3.14,1],[-117.8,19,-83,3.14,1],[-117.8,15,-83,3.14,1],[-117.8,11,-83,3.14,1],[-117.8,7,-83,3.14,1],[-115.3,19,-83,3.14,1],[-115.3,15,-83,3.14,1],[-115.3,11,-83,3.14,1],[-115.3,7,-83,3.14,1],[-112.8,19,-83,3.14,1],[-112.8,15,-83,3.14,1],[-112.8,11,-83,3.14,1],[-112.8,7,-83,3.14,1],[-110.3,19,-83,3.14,1],[-110.3,15,-83,3.14,1],[-110.3,11,-83,3.14,1],[-110.3,7,-83,3.14,1],[-107.8,19,-83,3.14,1],[-107.8,15,-83,3.14,1],[-107.8,11,-83,3.14,1],[-107.8,7,-83,3.14,1],[-105.3,19,-83,3.14,1],[-105.3,15,-83,3.14,1],[-105.3,11,-83,3.14,1],[-105.3,7,-83,3.14,1],[-102.8,19,-83,3.14,1],[-102.8,15,-83,3.14,1],[-102.8,11,-83,3.14,1],[-102.8,7,-83,3.14,1],[-100.3,19,-83,3.14,1],[-100.3,15,-83,3.14,1],[-100.3,11,-83,3.14,1],[-100.3,7,-83,3.14,1],[-97.8,19,-83,3.14,1],[-97.8,15,-83,3.14,1],[-97.8,11,-83,3.14,1],[-97.8,7,-83,3.14,1],[-95.3,19,-83,3.14,1],[-95.3,15,-83,3.14,1],[-95.3,11,-83,3.14,1],[-95.3,7,-83,3.14,1],[-90.3,19,-83,3.14,1],[-90.3,15,-83,3.14,1],[-90.3,11,-83,3.14,1],[-90.3,7,-83,3.14,1],[-87.8,19,-83,3.14,1],[-87.8,15,-83,3.14,1],[-87.8,11,-83,3.14,1],[-87.8,7,-83,3.14,1],[-85.3,19,-83,3.14,1],[-85.3,15,-83,3.14,1],[-85.3,11,-83,3.14,1],[-85.3,7,-83,3.14,1],[-82.8,19,-83,3.14,1],[-82.8,15,-83,3.14,1],[-82.8,11,-83,3.14,1],[-82.8,7,-83,3.14,1],[-80.3,19,-83,3.14,1],[-80.3,15,-83,3.14,1],[-80.3,11,-83,3.14,1],[-80.3,7,-83,3.14,1],[-77.8,19,-83,3.14,1],[-77.8,15,-83,3.14,1],[-77.8,11,-83,3.14,1],[-77.8,7,-83,3.14,1],[-75.3,19,-83,3.14,1],[-75.3,15,-83,3.14,1],[-75.3,11,-83,3.14,1],[-75.3,7,-83,3.14,1],[-247.8,19,-78,0,1],[-247.8,15,-78,0,1],[-247.8,11,-78,0,1],[-247.8,7,-78,0,1],[-245.3,19,-78,0,1],[-245.3,15,-78,0,1],[-245.3,11,-78,0,1],[-245.3,7,-78,0,1],[-242.8,19,-78,0,1],[-242.8,15,-78,0,1],[-242.8,11,-78,0,1],[-242.8,7,-78,0,1],[-240.3,19,-78,0,1],[-240.3,15,-78,0,1],[-240.3,11,-78,0,1],[-240.3,7,-78,0,1],[-237.8,19,-78,0,1],[-237.8,15,-78,0,1],[-237.8,11,-78,0,1],[-237.8,7,-78,0,1],[-235.3,19,-78,0,1],[-235.3,15,-78,0,1],[-235.3,11,-78,0,1],[-235.3,7,-78,0,1],[-232.8,19,-78,0,1],[-232.8,15,-78,0,1],[-232.8,11,-78,0,1],[-232.8,7,-78,0,1],[-230.3,19,-78,0,1],[-230.3,15,-78,0,1],[-230.3,11,-78,0,1],[-230.3,7,-78,0,1],[-227.8,19,-78,0,1],[-227.8,15,-78,0,1],[-227.8,11,-78,0,1],[-227.8,7,-78,0,1],[-225.3,19,-78,0,1],[-225.3,15,-78,0,1],[-225.3,11,-78,0,1],[-225.3,7,-78,0,1],[-222.8,19,-78,0,1],[-222.8,15,-78,0,1],[-222.8,11,-78,0,1],[-222.8,7,-78,0,1],[-220.3,19,-78,0,1],[-220.3,15,-78,0,1],[-220.3,11,-78,0,1],[-220.3,7,-78,0,1],[-217.8,19,-78,0,1],[-217.8,15,-78,0,1],[-217.8,11,-78,0,1],[-217.8,7,-78,0,1],[-215.3,19,-78,0,1],[-215.3,15,-78,0,1],[-215.3,11,-78,0,1],[-215.3,7,-78,0,1],[-212.8,19,-78,0,1],[-212.8,15,-78,0,1],[-212.8,11,-78,0,1],[-212.8,7,-78,0,1],[-210.3,19,-78,0,1],[-210.3,15,-78,0,1],[-210.3,11,-78,0,1],[-210.3,7,-78,0,1],[-207.8,19,-78,0,1],[-207.8,15,-78,0,1],[-207.8,11,-78,0,1],[-207.8,7,-78,0,1],[-205.3,19,-78,0,1],[-205.3,15,-78,0,1],[-205.3,11,-78,0,1],[-205.3,7,-78,0,1],[-202.8,19,-78,0,1],[-202.8,15,-78,0,1],[-202.8,11,-78,0,1],[-202.8,7,-78,0,1],[-200.3,19,-78,0,1],[-200.3,15,-78,0,1],[-200.3,11,-78,0,1],[-200.3,7,-78,0,1],[-195.3,19,-78,0,1],[-195.3,15,-78,0,1],[-195.3,11,-78,0,1],[-195.3,7,-78,0,1],[-192.8,19,-78,0,1],[-192.8,15,-78,0,1],[-192.8,11,-78,0,1],[-192.8,7,-78,0,1],[-190.3,19,-78,0,1],[-190.3,15,-78,0,1],[-190.3,11,-78,0,1],[-190.3,7,-78,0,1],[-187.8,19,-78,0,1],[-187.8,15,-78,0,1],[-187.8,11,-78,0,1],[-187.8,7,-78,0,1],[-185.3,19,-78,0,1],[-185.3,15,-78,0,1],[-185.3,11,-78,0,1],[-185.3,7,-78,0,1],[-182.8,19,-78,0,1],[-182.8,15,-78,0,1],[-182.8,11,-78,0,1],[-182.8,7,-78,0,1],[-180.3,19,-78,0,1],[-180.3,15,-78,0,1],[-180.3,11,-78,0,1],[-180.3,7,-78,0,1],[-177.8,19,-78,0,1],[-177.8,15,-78,0,1],[-177.8,11,-78,0,1],[-177.8,7,-78,0,1],[-175.3,19,-78,0,1],[-175.3,15,-78,0,1],[-175.3,11,-78,0,1],[-175.3,7,-78,0,1],[-172.8,19,-78,0,1],[-172.8,15,-78,0,1],[-172.8,11,-78,0,1],[-172.8,7,-78,0,1],[-170.3,19,-78,0,1],[-170.3,15,-78,0,1],[-170.3,11,-78,0,1],[-170.3,7,-78,0,1],[-167.8,19,-78,0,1],[-167.8,15,-78,0,1],[-167.8,11,-78,0,1],[-167.8,7,-78,0,1],[-165.3,19,-78,0,1],[-165.3,15,-78,0,1],[-165.3,11,-78,0,1],[-165.3,7,-78,0,1],[-162.8,19,-78,0,1],[-162.8,15,-78,0,1],[-162.8,11,-78,0,1],[-162.8,7,-78,0,1],[-160.3,19,-78,0,1],[-160.3,15,-78,0,1],[-160.3,11,-78,0,1],[-160.3,7,-78,0,1],[-157.8,19,-78,0,1],[-157.8,15,-78,0,1],[-157.8,11,-78,0,1],[-157.8,7,-78,0,1],[-155.3,19,-78,0,1],[-155.3,15,-78,0,1],[-155.3,11,-78,0,1],[-155.3,7,-78,0,1],[-152.8,19,-78,0,1],[-152.8,15,-78,0,1],[-152.8,11,-78,0,1],[-152.8,7,-78,0,1],[-150.3,19,-78,0,1],[-150.3,15,-78,0,1],[-150.3,11,-78,0,1],[-150.3,7,-78,0,1],[-147.8,19,-78,0,1],[-147.8,15,-78,0,1],[-147.8,11,-78,0,1],[-147.8,7,-78,0,1],[-142.8,19,-78,0,1],[-142.8,15,-78,0,1],[-142.8,11,-78,0,1],[-142.8,7,-78,0,1],[-140.3,19,-78,0,1],[-140.3,15,-78,0,1],[-140.3,11,-78,0,1],[-140.3,7,-78,0,1],[-137.8,19,-78,0,1],[-137.8,15,-78,0,1],[-137.8,11,-78,0,1],[-137.8,7,-78,0,1],[-135.3,19,-78,0,1],[-135.3,15,-78,0,1],[-135.3,11,-78,0,1],[-135.3,7,-78,0,1],[-132.8,19,-78,0,1],[-132.8,15,-78,0,1],[-132.8,11,-78,0,1],[-132.8,7,-78,0,1],[-130.3,19,-78,0,1],[-130.3,15,-78,0,1],[-130.3,11,-78,0,1],[-130.3,7,-78,0,1],[-127.8,19,-78,0,1],[-127.8,15,-78,0,1],[-127.8,11,-78,0,1],[-127.8,7,-78,0,1],[-125.3,19,-78,0,1],[-125.3,15,-78,0,1],[-125.3,11,-78,0,1],[-125.3,7,-78,0,1],[-122.8,19,-78,0,1],[-122.8,15,-78,0,1],[-122.8,11,-78,0,1],[-122.8,7,-78,0,1],[-120.3,19,-78,0,1],[-120.3,15,-78,0,1],[-120.3,11,-78,0,1],[-120.3,7,-78,0,1],[-117.8,19,-78,0,1],[-117.8,15,-78,0,1],[-117.8,11,-78,0,1],[-117.8,7,-78,0,1],[-115.3,19,-78,0,1],[-115.3,15,-78,0,1],[-115.3,11,-78,0,1],[-115.3,7,-78,0,1],[-112.8,19,-78,0,1],[-112.8,15,-78,0,1],[-112.8,11,-78,0,1],[-112.8,7,-78,0,1],[-110.3,19,-78,0,1],[-110.3,15,-78,0,1],[-110.3,11,-78,0,1],[-110.3,7,-78,0,1],[-107.8,19,-78,0,1],[-107.8,15,-78,0,1],[-107.8,11,-78,0,1],[-107.8,7,-78,0,1],[-105.3,19,-78,0,1],[-105.3,15,-78,0,1],[-105.3,11,-78,0,1],[-105.3,7,-78,0,1],[-102.8,19,-78,0,1],[-102.8,15,-78,0,1],[-102.8,11,-78,0,1],[-102.8,7,-78,0,1],[-100.3,19,-78,0,1],[-100.3,15,-78,0,1],[-100.3,11,-78,0,1],[-100.3,7,-78,0,1],[-97.8,19,-78,0,1],[-97.8,15,-78,0,1],[-97.8,11,-78,0,1],[-97.8,7,-78,0,1],[-95.3,19,-78,0,1],[-95.3,15,-78,0,1],[-95.3,11,-78,0,1],[-95.3,7,-78,0,1],[-90.3,19,-78,0,1],[-90.3,15,-78,0,1],[-90.3,11,-78,0,1],[-90.3,7,-78,0,1],[-87.8,19,-78,0,1],[-87.8,15,-78,0,1],[-87.8,11,-78,0,1],[-87.8,7,-78,0,1],[-85.3,19,-78,0,1],[-85.3,15,-78,0,1],[-85.3,11,-78,0,1],[-85.3,7,-78,0,1],[-82.8,19,-78,0,1],[-82.8,15,-78,0,1],[-82.8,11,-78,0,1],[-82.8,7,-78,0,1],[-80.3,19,-78,0,1],[-80.3,15,-78,0,1],[-80.3,11,-78,0,1],[-80.3,7,-78,0,1],[-77.8,19,-78,0,1],[-77.8,15,-78,0,1],[-77.8,11,-78,0,1],[-77.8,7,-78,0,1],[-75.3,19,-78,0,1],[-75.3,15,-78,0,1],[-75.3,11,-78,0,1],[-75.3,7,-78,0,1],[-247.8,19,-67,3.14,1],[-247.8,15,-67,3.14,1],[-247.8,11,-67,3.14,1],[-247.8,7,-67,3.14,1],[-245.3,19,-67,3.14,1],[-245.3,15,-67,3.14,1],[-245.3,11,-67,3.14,1],[-245.3,7,-67,3.14,1],[-242.8,19,-67,3.14,1],[-242.8,15,-67,3.14,1],[-242.8,11,-67,3.14,1],[-242.8,7,-67,3.14,1],[-240.3,19,-67,3.14,1],[-240.3,15,-67,3.14,1],[-240.3,11,-67,3.14,1],[-240.3,7,-67,3.14,1],[-237.8,19,-67,3.14,1],[-237.8,15,-67,3.14,1],[-237.8,11,-67,3.14,1],[-237.8,7,-67,3.14,1],[-235.3,19,-67,3.14,1],[-235.3,15,-67,3.14,1],[-235.3,11,-67,3.14,1],[-235.3,7,-67,3.14,1],[-232.8,19,-67,3.14,1],[-232.8,15,-67,3.14,1],[-232.8,11,-67,3.14,1],[-232.8,7,-67,3.14,1],[-230.3,19,-67,3.14,1],[-230.3,15,-67,3.14,1],[-230.3,11,-67,3.14,1],[-230.3,7,-67,3.14,1],[-227.8,19,-67,3.14,1],[-227.8,15,-67,3.14,1],[-227.8,11,-67,3.14,1],[-227.8,7,-67,3.14,1],[-225.3,19,-67,3.14,1],[-225.3,15,-67,3.14,1],[-225.3,11,-67,3.14,1],[-225.3,7,-67,3.14,1],[-222.8,19,-67,3.14,1],[-222.8,15,-67,3.14,1],[-222.8,11,-67,3.14,1],[-222.8,7,-67,3.14,1],[-220.3,19,-67,3.14,1],[-220.3,15,-67,3.14,1],[-220.3,11,-67,3.14,1],[-220.3,7,-67,3.14,1],[-217.8,19,-67,3.14,1],[-217.8,15,-67,3.14,1],[-217.8,11,-67,3.14,1],[-217.8,7,-67,3.14,1],[-207.8,19,-67,3.14,1],[-207.8,15,-67,3.14,1],[-207.8,11,-67,3.14,1],[-207.8,7,-67,3.14,1],[-205.3,19,-67,3.14,1],[-205.3,15,-67,3.14,1],[-205.3,11,-67,3.14,1],[-205.3,7,-67,3.14,1],[-202.8,19,-67,3.14,1],[-202.8,15,-67,3.14,1],[-202.8,11,-67,3.14,1],[-202.8,7,-67,3.14,1],[-200.3,19,-67,3.14,1],[-200.3,15,-67,3.14,1],[-200.3,11,-67,3.14,1],[-200.3,7,-67,3.14,1],[-195.3,19,-67,3.14,1],[-195.3,15,-67,3.14,1],[-195.3,11,-67,3.14,1],[-195.3,7,-67,3.14,1],[-192.8,19,-67,3.14,1],[-192.8,15,-67,3.14,1],[-192.8,11,-67,3.14,1],[-192.8,7,-67,3.14,1],[-190.3,19,-67,3.14,1],[-190.3,15,-67,3.14,1],[-190.3,11,-67,3.14,1],[-190.3,7,-67,3.14,1],[-187.8,19,-67,3.14,1],[-187.8,15,-67,3.14,1],[-187.8,11,-67,3.14,1],[-187.8,7,-67,3.14,1],[-185.3,19,-67,3.14,1],[-185.3,15,-67,3.14,1],[-185.3,11,-67,3.14,1],[-185.3,7,-67,3.14,1],[-182.8,19,-67,3.14,1],[-182.8,15,-67,3.14,1],[-182.8,11,-67,3.14,1],[-182.8,7,-67,3.14,1],[-180.3,19,-67,3.14,1],[-180.3,15,-67,3.14,1],[-180.3,11,-67,3.14,1],[-180.3,7,-67,3.14,1],[-177.8,19,-67,3.14,1],[-177.8,15,-67,3.14,1],[-177.8,11,-67,3.14,1],[-177.8,7,-67,3.14,1],[-175.3,19,-67,3.14,1],[-175.3,15,-67,3.14,1],[-175.3,11,-67,3.14,1],[-175.3,7,-67,3.14,1],[-172.8,19,-67,3.14,1],[-172.8,15,-67,3.14,1],[-172.8,11,-67,3.14,1],[-172.8,7,-67,3.14,1],[-170.3,19,-67,3.14,1],[-170.3,15,-67,3.14,1],[-170.3,11,-67,3.14,1],[-170.3,7,-67,3.14,1],[-167.8,19,-67,3.14,1],[-167.8,15,-67,3.14,1],[-167.8,11,-67,3.14,1],[-167.8,7,-67,3.14,1],[-165.3,19,-67,3.14,1],[-165.3,15,-67,3.14,1],[-165.3,11,-67,3.14,1],[-165.3,7,-67,3.14,1],[-162.8,19,-67,3.14,1],[-162.8,15,-67,3.14,1],[-162.8,11,-67,3.14,1],[-162.8,7,-67,3.14,1],[-160.3,19,-67,3.14,1],[-160.3,15,-67,3.14,1],[-160.3,11,-67,3.14,1],[-160.3,7,-67,3.14,1],[-157.8,19,-67,3.14,1],[-157.8,15,-67,3.14,1],[-157.8,11,-67,3.14,1],[-157.8,7,-67,3.14,1],[-155.3,19,-67,3.14,1],[-155.3,15,-67,3.14,1],[-155.3,11,-67,3.14,1],[-155.3,7,-67,3.14,1],[-152.8,19,-67,3.14,1],[-152.8,15,-67,3.14,1],[-152.8,11,-67,3.14,1],[-152.8,7,-67,3.14,1],[-150.3,19,-67,3.14,1],[-150.3,15,-67,3.14,1],[-150.3,11,-67,3.14,1],[-150.3,7,-67,3.14,1],[-147.8,19,-67,3.14,1],[-147.8,15,-67,3.14,1],[-147.8,11,-67,3.14,1],[-147.8,7,-67,3.14,1],[-142.8,19,-67,3.14,1],[-142.8,15,-67,3.14,1],[-142.8,11,-67,3.14,1],[-142.8,7,-67,3.14,1],[-140.3,19,-67,3.14,1],[-140.3,15,-67,3.14,1],[-140.3,11,-67,3.14,1],[-140.3,7,-67,3.14,1],[-137.8,19,-67,3.14,1],[-137.8,15,-67,3.14,1],[-137.8,11,-67,3.14,1],[-137.8,7,-67,3.14,1],[-135.3,19,-67,3.14,1],[-135.3,15,-67,3.14,1],[-135.3,11,-67,3.14,1],[-135.3,7,-67,3.14,1],[-132.8,19,-67,3.14,1],[-132.8,15,-67,3.14,1],[-132.8,11,-67,3.14,1],[-132.8,7,-67,3.14,1],[-130.3,19,-67,3.14,1],[-130.3,15,-67,3.14,1],[-130.3,11,-67,3.14,1],[-130.3,7,-67,3.14,1],[-127.8,19,-67,3.14,1],[-127.8,15,-67,3.14,1],[-127.8,11,-67,3.14,1],[-127.8,7,-67,3.14,1],[-125.3,19,-67,3.14,1],[-125.3,15,-67,3.14,1],[-125.3,11,-67,3.14,1],[-125.3,7,-67,3.14,1],[-122.8,19,-67,3.14,1],[-122.8,15,-67,3.14,1],[-122.8,11,-67,3.14,1],[-122.8,7,-67,3.14,1],[-120.3,19,-67,3.14,1],[-120.3,15,-67,3.14,1],[-120.3,11,-67,3.14,1],[-120.3,7,-67,3.14,1],[-117.8,19,-67,3.14,1],[-117.8,15,-67,3.14,1],[-117.8,11,-67,3.14,1],[-117.8,7,-67,3.14,1],[-115.3,19,-67,3.14,1],[-115.3,15,-67,3.14,1],[-115.3,11,-67,3.14,1],[-115.3,7,-67,3.14,1],[-105.3,19,-67,3.14,1],[-105.3,15,-67,3.14,1],[-105.3,11,-67,3.14,1],[-105.3,7,-67,3.14,1],[-102.8,19,-67,3.14,1],[-102.8,15,-67,3.14,1],[-102.8,11,-67,3.14,1],[-102.8,7,-67,3.14,1],[-100.3,19,-67,3.14,1],[-100.3,15,-67,3.14,1],[-100.3,11,-67,3.14,1],[-100.3,7,-67,3.14,1],[-97.8,19,-67,3.14,1],[-97.8,15,-67,3.14,1],[-97.8,11,-67,3.14,1],[-97.8,7,-67,3.14,1],[-95.3,19,-67,3.14,1],[-95.3,15,-67,3.14,1],[-95.3,11,-67,3.14,1],[-95.3,7,-67,3.14,1],[-90.3,19,-67,3.14,1],[-90.3,15,-67,3.14,1],[-90.3,11,-67,3.14,1],[-90.3,7,-67,3.14,1],[-87.8,19,-67,3.14,1],[-87.8,15,-67,3.14,1],[-87.8,11,-67,3.14,1],[-87.8,7,-67,3.14,1],[-85.3,19,-67,3.14,1],[-85.3,15,-67,3.14,1],[-85.3,11,-67,3.14,1],[-85.3,7,-67,3.14,1],[-82.8,19,-67,3.14,1],[-82.8,15,-67,3.14,1],[-82.8,11,-67,3.14,1],[-82.8,7,-67,3.14,1],[-80.3,19,-67,3.14,1],[-80.3,15,-67,3.14,1],[-80.3,11,-67,3.14,1],[-80.3,7,-67,3.14,1],[-77.8,19,-67,3.14,1],[-77.8,15,-67,3.14,1],[-77.8,11,-67,3.14,1],[-77.8,7,-67,3.14,1],[-75.3,19,-67,3.14,1],[-75.3,15,-67,3.14,1],[-75.3,11,-67,3.14,1],[-75.3,7,-67,3.14,1]],"bays":[[272,0,-77.5,0],[276,0,-77.5,0],[280,0,-77.5,0],[284,0,-77.5,0],[288,0,-77.5,0],[292,0,-77.5,0],[296,0,-77.5,0],[300,0,-77.5,0],[304,0,-77.5,0],[308,0,-77.5,0],[312,0,-77.5,0],[316,0,-77.5,0],[320,0,-77.5,0],[324,0,-77.5,0],[328,0,-77.5,0],[332,0,-77.5,0],[336,0,-77.5,0],[340,0,-77.5,0],[344,0,-77.5,0],[348,0,-77.5,0],[352,0,-77.5,0],[356,0,-77.5,0],[360,0,-77.5,0],[364,0,-77.5,0],[368,0,-77.5,0],[372,0,-77.5,0],[376,0,-77.5,0],[380,0,-77.5,0],[384,0,-77.5,0],[388,0,-77.5,0],[392,0,-77.5,0],[396,0,-77.5,0],[400,0,-77.5,0],[404,0,-77.5,0],[408,0,-77.5,0],[412,0,-77.5,0],[416,0,-77.5,0],[272,0,-38.5,3.141592653589793],[276,0,-38.5,3.141592653589793],[280,0,-38.5,3.141592653589793],[284,0,-38.5,3.141592653589793],[288,0,-38.5,3.141592653589793],[292,0,-38.5,3.141592653589793],[296,0,-38.5,3.141592653589793],[300,0,-38.5,3.141592653589793],[304,0,-38.5,3.141592653589793],[308,0,-38.5,3.141592653589793],[312,0,-38.5,3.141592653589793],[316,0,-38.5,3.141592653589793],[320,0,-38.5,3.141592653589793],[324,0,-38.5,3.141592653589793],[328,0,-38.5,3.141592653589793],[332,0,-38.5,3.141592653589793],[336,0,-38.5,3.141592653589793],[340,0,-38.5,3.141592653589793],[344,0,-38.5,3.141592653589793],[348,0,-38.5,3.141592653589793],[352,0,-38.5,3.141592653589793],[356,0,-38.5,3.141592653589793],[360,0,-38.5,3.141592653589793],[364,0,-38.5,3.141592653589793],[368,0,-38.5,3.141592653589793],[372,0,-38.5,3.141592653589793],[376,0,-38.5,3.141592653589793],[380,0,-38.5,3.141592653589793],[384,0,-38.5,3.141592653589793],[388,0,-38.5,3.141592653589793],[392,0,-38.5,3.141592653589793],[396,0,-38.5,3.141592653589793],[400,0,-38.5,3.141592653589793],[404,0,-38.5,3.141592653589793],[408,0,-38.5,3.141592653589793],[412,0,-38.5,3.141592653589793],[416,0,-38.5,3.141592653589793],[272,0,-17.5,0],[276,0,-17.5,0],[280,0,-17.5,0],[284,0,-17.5,0],[288,0,-17.5,0],[292,0,-17.5,0],[296,0,-17.5,0],[300,0,-17.5,0],[304,0,-17.5,0],[308,0,-17.5,0],[312,0,-17.5,0],[316,0,-17.5,0],[320,0,-17.5,0],[324,0,-17.5,0],[328,0,-17.5,0],[332,0,-17.5,0],[336,0,-17.5,0],[340,0,-17.5,0],[344,0,-17.5,0],[348,0,-17.5,0],[352,0,-17.5,0],[356,0,-17.5,0],[360,0,-17.5,0],[364,0,-17.5,0],[368,0,-17.5,0],[372,0,-17.5,0],[376,0,-17.5,0],[380,0,-17.5,0],[384,0,-17.5,0],[388,0,-17.5,0],[392,0,-17.5,0],[396,0,-17.5,0],[400,0,-17.5,0],[404,0,-17.5,0],[408,0,-17.5,0],[412,0,-17.5,0],[416,0,-17.5,0],[272,0,28.5,3.141592653589793],[276,0,28.5,3.141592653589793],[280,0,28.5,3.141592653589793],[284,0,28.5,3.141592653589793],[288,0,28.5,3.141592653589793],[292,0,28.5,3.141592653589793],[296,0,28.5,3.141592653589793],[300,0,28.5,3.141592653589793],[304,0,28.5,3.141592653589793],[308,0,28.5,3.141592653589793],[312,0,28.5,3.141592653589793],[316,0,28.5,3.141592653589793],[320,0,28.5,3.141592653589793],[324,0,28.5,3.141592653589793],[328,0,28.5,3.141592653589793],[332,0,28.5,3.141592653589793],[336,0,28.5,3.141592653589793],[340,0,28.5,3.141592653589793],[344,0,28.5,3.141592653589793],[348,0,28.5,3.141592653589793],[352,0,28.5,3.141592653589793],[356,0,28.5,3.141592653589793],[360,0,28.5,3.141592653589793],[364,0,28.5,3.141592653589793],[368,0,28.5,3.141592653589793],[372,0,28.5,3.141592653589793],[376,0,28.5,3.141592653589793],[380,0,28.5,3.141592653589793],[384,0,28.5,3.141592653589793],[388,0,28.5,3.141592653589793],[392,0,28.5,3.141592653589793],[396,0,28.5,3.141592653589793],[400,0,28.5,3.141592653589793],[404,0,28.5,3.141592653589793],[408,0,28.5,3.141592653589793],[412,0,28.5,3.141592653589793],[416,0,28.5,3.141592653589793],[272,0,49.5,0],[276,0,49.5,0],[280,0,49.5,0],[284,0,49.5,0],[288,0,49.5,0],[292,0,49.5,0],[296,0,49.5,0],[300,0,49.5,0],[304,0,49.5,0],[308,0,49.5,0],[312,0,49.5,0],[316,0,49.5,0],[320,0,49.5,0],[324,0,49.5,0],[328,0,49.5,0],[332,0,49.5,0],[336,0,49.5,0],[340,0,49.5,0],[344,0,49.5,0],[348,0,49.5,0],[352,0,49.5,0],[356,0,49.5,0],[360,0,49.5,0],[364,0,49.5,0],[368,0,49.5,0],[372,0,49.5,0],[376,0,49.5,0],[380,0,49.5,0],[384,0,49.5,0],[388,0,49.5,0],[392,0,49.5,0],[396,0,49.5,0],[400,0,49.5,0],[404,0,49.5,0],[408,0,49.5,0],[412,0,49.5,0],[416,0,49.5,0],[272,0,89.5,3.141592653589793],[276,0,89.5,3.141592653589793],[280,0,89.5,3.141592653589793],[284,0,89.5,3.141592653589793],[288,0,89.5,3.141592653589793],[292,0,89.5,3.141592653589793],[296,0,89.5,3.141592653589793],[300,0,89.5,3.141592653589793],[304,0,89.5,3.141592653589793],[308,0,89.5,3.141592653589793],[312,0,89.5,3.141592653589793],[316,0,89.5,3.141592653589793],[320,0,89.5,3.141592653589793],[324,0,89.5,3.141592653589793],[328,0,89.5,3.141592653589793],[332,0,89.5,3.141592653589793],[336,0,89.5,3.141592653589793],[340,0,89.5,3.141592653589793],[344,0,89.5,3.141592653589793],[348,0,89.5,3.141592653589793],[352,0,89.5,3.141592653589793],[356,0,89.5,3.141592653589793],[360,0,89.5,3.141592653589793],[364,0,89.5,3.141592653589793],[368,0,89.5,3.141592653589793],[372,0,89.5,3.141592653589793],[376,0,89.5,3.141592653589793],[380,0,89.5,3.141592653589793],[384,0,89.5,3.141592653589793],[388,0,89.5,3.141592653589793],[392,0,89.5,3.141592653589793],[396,0,89.5,3.141592653589793],[400,0,89.5,3.141592653589793],[404,0,89.5,3.141592653589793],[408,0,89.5,3.141592653589793],[412,0,89.5,3.141592653589793],[416,0,89.5,3.141592653589793]]};
+// --- road network (model metres, north = -z). Nodes and two-way/one-way links. ---
+const SN = {
+  // internal site roads
+  A:[-262,-142], CPW:[-262,-88], B:[-262,-44], C:[-262,60],
+  E:[-45,-142], CPE:[-45,-88], F:[-45,-44], CL:[-45,5], H:[-45,60],
+  NL:[45,-142], I:[135,-142], J:[135,-44], K:[135,60], BT:[30,60], SL1:[-200,60], SL2:[-110,60],
+  L:[250,-142], WS:[250,7], M2:[250,60], TY:[440,-142],
+  // public roads
+  WR0:[-282,-142], WR2:[-282,60], NW:[-282,-170], R2:[-45,-170], R3:[135,-170], NE:[445,-172],
+  NWout:[-480,-212], NEout:[610,-222], TM:[88,196.5], TOUT:[300,180],
+};
+const P0 = 0.25;
+// [from, to, kind, lanes, speed m/s, twoWay]  kind: int | gate | road | exit | tun
+const LINKS = [
+  ['A','CPW','int',1,6,1],['CPW','B','int',1,6,1],['B','C','int',1,6,1],
+  ['E','CPE','int',1,6,1],['CPE','F','int',1,6,1],['F','CL','int',1,6,1],['CL','H','int',1,6,1],
+  ['A','E','int',1,7,1],['E','NL','int',1,7,1],['NL','I','int',1,7,1],['I','L','int',1,7,1],['L','TY','int',1,7,1],
+  ['B','F','int',1,6,1],['F','J','int',1,6,1],['I','J','int',1,6,1],['J','K','int',1,6,1],
+  ['C','SL1','int',1,6,1],['SL1','SL2','int',1,6,1],['SL2','H','int',1,6,1],['H','BT','int',1,6,1],['BT','K','int',1,6,1],['K','M2','int',1,6,1],
+  ['L','WS','int',1,6,1],['WS','M2','int',1,6,1],
+  // six gates
+  ['A','WR0','gate:G1',1,5,0], ['C','WR2','gate:G2',1,5,0], ['E','R2','gate:G3',1,5,0], ['I','R3','gate:G4',1,5,0], ['TY','NE','gate:G5',1,5,0],
+  // public roads (2 lanes per direction)
+  ['WR2','WR0','road',2,12,0], ['WR0','NW','road',2,12,0],
+  ['NE','R3','road',2,12,1], ['R3','R2','road',2,12,1], ['R2','NW','road',2,12,1],
+  // exits
+  ['NW','NWout','exit:NW',2,12,0], ['NE','NEout','exit:NE',2,12,0],
+];
+const TUN_PTS = [[-45,P0,60],[-49,0.6,70],[-49,0.6,90],[-49,-2.2,106],[-49,-4.3,121],[-49,-4.3,150],[-49,-4.3,178],[-44,-4.1,190],[-30,-3.9,196.5],[-8,-3.9,197],[40,-1.6,197],[88,0.9,196.5]];
+const TOUT_PTS = [[88,0.9,196.5],[140,1.1,192],[220,1.1,186],[300,1.1,180]];
+const DEST = { T:{ name:'Tunnel → highway', col:'#e8251a', node:'TOUT' }, NW:{ name:'NW main cross', col:'#2f7de1', node:'NWout' }, NE:{ name:'NE cross', col:'#f0a020', node:'NEout' } };
+
+function buildNet(cfg){
+  const edges = [], out = {};
+  const mk = (a, b, pts, kind, lanes, v, oneway) => {
+    const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i-1] + Math.hypot(pts[i][0]-pts[i-1][0], pts[i][2]-pts[i-1][2]));
+    const e = { id:edges.length, a, b, pts, cum, len:cum[cum.length-1], kind, lanes, v, oneway, list:[], cap:1800 * lanes, next:0 };
+    if (kind === 'gate') e.cap = cfg.gate; if (kind === 'exit:NW') e.cap = cfg.capNW; if (kind === 'exit:NE') e.cap = cfg.capNE; if (kind === 'tunout') e.cap = cfg.capT;
+    if (kind.startsWith('gate')) e.cap = cfg.gate;
+    edges.push(e); (out[a] ||= []).push(e); return e;
+  };
+  const pt = n => [SN[n][0], P0, SN[n][1]];
+  for (const [a, b, kind, lanes, v, two] of LINKS) { mk(a, b, [pt(a), pt(b)], kind, lanes, v, !two); if (two) mk(b, a, [pt(b), pt(a)], kind, lanes, v, false); }
+  mk('H', 'TM', TUN_PTS, 'tun', 1, 10, true);
+  mk('TM', 'TOUT', TOUT_PTS, 'tunout', 1, 14, true);
+  return { edges, out };
+}
+function shortest(net, from, to){
+  const dist = { [from]:0 }, prev = {}, todo = new Set(Object.keys(SN));
+  while (todo.size) {
+    let u = null; for (const n of todo) if (dist[n] !== undefined && (u === null || dist[n] < dist[u])) u = n;
+    if (u === null || u === to) break; todo.delete(u);
+    for (const e of net.out[u] || []) { const d = dist[u] + e.len / e.v; if (dist[e.b] === undefined || d < dist[e.b]) { dist[e.b] = d; prev[e.b] = e; } }
+  }
+  const path = []; let n = to; while (n !== from) { const e = prev[n]; if (!e) return null; path.unshift(e); n = e.a; } return path;
+}
+// --- origins: where every vehicle starts and which gate (release capacity) it uses ---
+function buildOrigins(){
+  let s = 7; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const cp = shuffle(SIM_STALLS.stalls.filter(a => a[4] === 1)).slice(0, 1104);
+  const outd = shuffle(SIM_STALLS.stalls.filter(a => a[4] === 0)).slice(0, 740);
+  const V = [];
+  cp.forEach(a => V.push({ type:'car', x:a[0], y:a[1], z:a[2], rot:a[3], gate: a[0] < -160 ? 'CPW' : 'CPE', hidden:true }));
+  outd.forEach(a => { let g; if (a[2] > 50) g = a[0] < -155 ? 'SL1' : 'SL2'; else if (a[2] > -60) g = 'CL'; else g = 'NL'; V.push({ type:'car', x:a[0], y:a[1], z:a[2], rot:a[3], gate:g }); });
+  for (let i = 0; i < 30; i++) V.push({ type:'bus', x:-4 + (i % 15) * 5, y:0, z: i < 15 ? 86 : 106, rot:0, gate:'BT' });
+  SIM_STALLS.bays.forEach(b => V.push({ type: r() < 0.7 ? 'rig' : 'hr', x:b[0], y:b[1], z:b[2], rot:b[3], gate: b[0] < 345 ? 'L' : 'TY' }));
+  for (const sz of [-46, 7, 60]) for (const side of [-7, 7]) for (let x = 167; x <= 223; x += 4) V.push({ type:'hr', x, y:0, z:sz + side, rot:Math.PI / 2, gate:'WS' });
+  for (let x = 162; x <= 230 && V.length < 2204; x += 4) V.push({ type:'hr', x, y:0, z:-97, rot:Math.PI / 2, gate:'L' });
+  return V;
+}
+const SIM_V = buildOrigins();
+const VLEN = { car:4.5, hr:5.2, rig:20, bus:12 };
+const ORIGIN_CAP = { CPW:900, CPE:900, SL1:600, SL2:600, CL:700, NL:600, BT:240, L:450, TY:450, WS:350 };
+
+const SCEN = [
+  { id:'normal', name:'Normal evening', note:'50% leave over 90 min', share:0.5, win:90, split:[35,30,35] },
+  { id:'weekend', name:'Weekend peak', note:'80% leave over 60 min', share:0.8, win:60, split:[35,30,35] },
+  { id:'closing', name:'Closing time', note:'Everyone leaves in 45 min', share:1, win:45, split:[35,30,35] },
+  { id:'surge', name:'Event surge', note:'Everyone leaves in 20 min', share:1, win:20, split:[35,30,35] },
+  { id:'notunnel', name:'Tunnel closed', note:'Everyone in 45 min, tunnel shut: cars 46% NW / 54% NE, trucks and buses split the same way', share:1, win:45, split:[0,46,54] },
+  { id:'hwjam', name:'Highway congested', note:'Everyone in 45 min, tunnel merge at half capacity', share:1, win:45, split:[35,30,35], capT:750 },
+  { id:'signal', name:'NW signal failure', note:'Everyone in 45 min, NW cross at 40%', share:1, win:45, split:[35,30,35], capNW:560 },
+];
+const DEF = { capT:1500, capNW:1400, capNE:1000, gate:900 };
+
+function makeSim(sc){
+  const cfg = { ...DEF, ...sc };
+  const net = buildNet(cfg);
+  let s = 99; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const tot = cfg.split[0] + cfg.split[1] + cfg.split[2] || 1;
+  const cache = {}; const veh = [];
+  SIM_V.forEach((o, i) => {
+    const v = { i, o, state:'parked', len:VLEN[o.type], speedF: o.type === 'car' ? 1 : 0.8 };
+    if (r() < cfg.share) {
+      const heavy = o.type !== 'car';
+      if (heavy && cfg.split[0] > 0) v.dest = 'T';                                          // all trucks and buses use the tunnel
+      else if (heavy) v.dest = r() * (cfg.split[1] + cfg.split[2] || 1) < cfg.split[1] ? 'NW' : 'NE';   // tunnel shut: share the crossings
+      else { const u = r() * tot; v.dest = u < cfg.split[0] ? 'T' : u < cfg.split[0] + cfg.split[1] ? 'NW' : 'NE'; }
+      const key = o.gate + '>' + v.dest; v.path = cache[key] ||= shortest(net, o.gate, DEST[v.dest].node);
+      if (!v.path) { v.dest = null; }
+      else {
+        const a = r(), b = r(); v.tdep = cfg.win * 60 * (a + b) / 2;               // triangular departure profile
+        const gp = SN[o.gate]; v.acc = [[o.x, o.y, o.z], [gp[0], P0, gp[1]]]; v.accLen = Math.hypot(gp[0] - o.x, gp[1] - o.z);
+        v.free = v.accLen / 4 + v.path.reduce((t, e) => t + e.len / (e.v * v.speedF), 0);
+      }
+    }
+    veh.push(v);
+  });
+  const origins = {}; for (const k in ORIGIN_CAP) origins[k] = { q:[], next:0, cap:ORIGIN_CAP[k] };
+  const leaving = veh.filter(v => v.dest);
+  const st = { t:0, net, veh, leaving, origins, cfg, done:0, hist:[], maxW:{ T:0, NW:0, NE:0 }, exitTimes:{ T:[], NW:[], NE:[] }, delay:{ T:0, NW:0, NE:0 }, first:Infinity, last:0 };
+  st.demand = { T:0, NW:0, NE:0 }; leaving.forEach(v => st.demand[v.dest]++);
+  leaving.sort((a, b) => a.tdep - b.tdep); st.depIdx = 0;
+  return st;
+}
+const gapFor = (v, lead) => (v.len + lead.len) / 2 + 2.2;
+function canEnter(e, v, t){
+  if (t < e.next) return false;
+  const n = e.list.length; if (n < e.lanes) return true;
+  const last = e.list[n - e.lanes]; return last.s > gapFor(v, last) + 0.5;
+}
+function enter(e, v, t){ e.list.push(v); v.edge = e; v.s = 0; e.next = t + 3600 / e.cap; }
+function stepSim(st, dt){
+  const t = st.t;
+  // departures -> origin queues
+  while (st.depIdx < st.leaving.length && st.leaving[st.depIdx].tdep <= t) { const v = st.leaving[st.depIdx++]; v.state = 'wait'; st.origins[v.o.gate].q.push(v); st.first = Math.min(st.first, t); }
+  // lot exit barriers release vehicles onto the access aisle
+  for (const k in st.origins) { const O = st.origins[k]; if (O.q.length && t >= O.next) { const v = O.q.shift(); v.state = 'access'; v.as = 0; O.next = t + 3600 / O.cap; } }
+  // movement on links (front to back)
+  for (const e of st.net.edges) {
+    const L = e.list;
+    for (let k = 0; k < L.length; k++) {
+      const v = L[k], lead = k >= e.lanes ? L[k - e.lanes] : null; v.k = k;
+      const maxS = lead ? lead.s - gapFor(v, lead) : e.len;
+      const ns = Math.min(v.s + e.v * v.speedF * dt, maxS);
+      v.stopped = ns - v.s < 0.15 * dt; if (ns > v.s) v.s = ns;
+    }
+  }
+  // transfers at link ends (random approach order for fairness)
+  const ends = [];
+  for (const e of st.net.edges) { const L = e.list; for (let k = 0; k < Math.min(L.length, e.lanes); k++) if (L[k].s >= e.len - 0.01) ends.push(L[k]); }
+  for (const v of st.veh) if (v.state === 'access') { v.as += 4 * dt * v.speedF; if (v.as >= v.accLen) { v.as = v.accLen; v.state = 'entry'; } }
+  for (const v of st.veh) if (v.state === 'entry') ends.push(v);
+  for (let i = ends.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ends[i], ends[j]] = [ends[j], ends[i]]; }
+  for (const v of ends) {
+    if (v.state === 'entry') { const f = v.path[0]; if (canEnter(f, v, t)) { enter(f, v, t); v.pi = 0; v.state = 'road'; } continue; }
+    const e = v.edge, ni = v.pi + 1;
+    if (ni >= v.path.length) { e.list.splice(e.list.indexOf(v), 1); v.state = 'done'; v.edge = null; st.done++; st.exitTimes[v.dest].push(t); st.delay[v.dest] += Math.max(0, t - v.tdep - v.free); st.last = t; continue; }
+    const f = v.path[ni]; if (canEnter(f, v, t)) { e.list.splice(e.list.indexOf(v), 1); enter(f, v, t); v.pi = ni; }
+  }
+  // queues (vehicles held up) per destination
+  if (Math.floor(t / 30) !== Math.floor((t - dt) / 30) || t === 0) {
+    const w = { T:0, NW:0, NE:0 };
+    for (const v of st.leaving) if (v.state === 'wait' || v.state === 'entry' || (v.state === 'road' && v.stopped)) w[v.dest]++;
+    for (const k in w) st.maxW[k] = Math.max(st.maxW[k], w[k]);
+    st.hist.push([t, w.T, w.NW, w.NE]); st.w = w;
+  }
+  st.t += dt;
+}
+const fmtT = s => { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
+const fmtM = s => `${Math.round(s / 60)} min`;
+const LOS = d => d <= 10 ? 'A' : d <= 20 ? 'B' : d <= 35 ? 'C' : d <= 55 ? 'D' : d <= 80 ? 'E' : 'F';
+function summary(st){
+  const n = st.leaving.length, avgDelay = n ? (st.delay.T + st.delay.NW + st.delay.NE) / Math.max(1, st.done) : 0;
+  const clear = st.done ? st.last : 0;
+  const worst = Object.entries(st.maxW).sort((a, b) => b[1] - a[1])[0];
+  return { n, clear, avgDelay, worst, maxTotal: st.hist.reduce((m, h) => Math.max(m, h[1] + h[2] + h[3]), 0) };
+}
+
+// ---------- 3D: simulated vehicles ----------
+const busGeo = (() => {
+  const g1 = new THREE.BoxGeometry(2.55, 2.9, 12).translate(0, 1.85, 0); const g2 = new THREE.BoxGeometry(2.6, 0.95, 11.2).translate(0, 2.35, 0.2);
+  const wh = []; for (const z of [-4, 3.8]) for (const s of [-1, 1]) { const c = new THREE.CylinderGeometry(0.5, 0.5, 0.35, 10); c.rotateZ(Math.PI / 2); c.translate(s * 1.1, 0.5, z); wh.push(c); }
+  const tag = (g, col, paint) => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); const n = g.attributes.position.count, c = new THREE.Color(col);
+    g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(n * 3).map((_, i) => [c.r, c.g, c.b][i % 3]), 3)); g.setAttribute('paint', new THREE.Float32BufferAttribute(new Float32Array(n).fill(paint), 1)); return g; };
+  return mergeGeometries([tag(g1, 0xffffff, 1), tag(g2, 0x1c252e, 0), ...wh.map(w => tag(w, 0x15181b, 0))]);
+})();
+const simGeo = { car:VG.car, hr:VG.hr, rig:rigGeo, bus:busGeo };
+const simMesh = {}; const simIdx = {};
+for (const k of ['car','hr','rig','bus']) {
+  const list = SIM_V.filter(o => o.type === k); simIdx[k] = 0;
+  const m = new THREE.InstancedMesh(simGeo[k], paintMat(), Math.max(1, list.length)); m.count = list.length;
+  m.castShadow = true; m.receiveShadow = true; m.visible = false; m.frustumCulled = false; scene.add(m); simMesh[k] = m;
+}
+SIM_V.forEach(o => { o.slot = simIdx[o.type]++; });
+const sq = new THREE.Quaternion(), sp = new THREE.Vector3(), sS = new THREE.Vector3(1,1,1), s0 = new THREE.Vector3(0,0,0), sm = new THREE.Matrix4(), scol = new THREE.Color();
+const IDLE_COL = { car:0xd6d9dc, hr:0xd6d9dc, rig:0xe9ebed, bus:0xe9ebed };
+function edgePos(e, s, lane){
+  const c = e.cum; let i = 1; while (i < c.length - 1 && c[i] < s) i++;
+  const a = e.pts[i-1], b = e.pts[i], f = Math.min(1, Math.max(0, (s - c[i-1]) / ((c[i] - c[i-1]) || 1)));
+  const dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz) || 1, off = e.oneway && e.lanes === 1 ? 0 : 1.9 + lane * 3.4;
+  return [a[0] + dx * f - dz / l * off, a[1] + (b[1] - a[1]) * f, a[2] + dz * f + dx / l * off, Math.atan2(-dx, -dz)];
+}
+function renderSim(st){
+  for (const v of st.veh) {
+    const o = v.o, m = simMesh[o.type]; let x = o.x, y = o.y + 0.02, z = o.z, rot = o.rot, show = true;
+    if (v.state === 'done') show = false;
+    else if (v.state === 'access') { const f = v.as / (v.accLen || 1); x = o.x + (v.acc[1][0] - o.x) * f; z = o.z + (v.acc[1][2] - o.z) * f; y = o.y + (P0 - o.y) * f; rot = Math.atan2(-(v.acc[1][0] - o.x), -(v.acc[1][2] - o.z)); if (o.hidden) show = false; }
+    else if (v.state === 'entry') { x = v.acc[1][0]; z = v.acc[1][2]; y = P0; if (o.hidden) show = false; }
+    else if (v.state === 'road') { const lane = (v.k || 0) % v.edge.lanes; [x, y, z, rot] = edgePos(v.edge, v.s, lane); }
+    sp.set(x, y, z); sq.setFromAxisAngle(up, rot);
+    m.setMatrixAt(o.slot, sm.compose(sp, sq, show ? sS : s0));
+    m.setColorAt(o.slot, scol.set(v.dest ? DEST[v.dest].col : IDLE_COL[o.type]));
+  }
+  for (const k in simMesh) { simMesh[k].instanceMatrix.needsUpdate = true; if (simMesh[k].instanceColor) simMesh[k].instanceColor.needsUpdate = true; }
+}
+
+// ---------- UI ----------
+let simOn = false, sim = null, simPlay = false, simSpeed = 60, simScen = SCEN[0], simCustom = { ...SCEN[0], ...DEF };
+const simEl = document.createElement('aside'); simEl.id = 'sim'; simEl.className = 'pn'; document.body.append(simEl);
+simEl.innerHTML = `
+  <div class="sh"><div><h3>Traffic simulation</h3><p>Exit peak · 2,204 parked vehicles</p></div><button class="x" aria-label="Close">×</button></div>
+  <div class="scn" role="tablist"></div>
+  <p class="snote"></p>
+  <div class="ctl"><button class="pp">▶ Play</button><button class="rs">Reset</button>
+    <label>Speed <select class="spd"><option value="10">×10</option><option value="30">×30</option><option value="60" selected>×60</option><option value="120">×120</option><option value="300">×300</option></select></label></div>
+  <div class="clk"><span>Sim time</span><b class="tm">0:00:00</b><div class="bar"><i></i></div></div>
+  <div class="kp"><div><span>Leaving</span><b class="k1"></b></div><div><span>Still parked</span><b class="k2"></b></div><div><span>On roads</span><b class="k3"></b></div><div><span>Exited</span><b class="k4"></b></div></div>
+  <table class="ex"><thead><tr><th>Exit</th><th>Out / due</th><th>Queue</th><th>Max</th><th>Flow</th><th>LOS</th></tr></thead><tbody></tbody></table>
+  <div class="chart"><canvas></canvas><div class="lg"><span style="--c:#e8251a">Tunnel</span><span style="--c:#2f7de1">NW cross</span><span style="--c:#f0a020">NE cross</span><em>vehicles queuing</em></div></div>
+  <button class="all">Run all stress tests</button>
+  <div class="res"></div>
+  <details class="cus"><summary>Custom test settings</summary><div class="sl"></div><button class="apply">Run custom test</button></details>
+  <p class="fine">Assumptions: 1,104 car-park, 740 outdoor, 30 bus and 330 truck spaces (2,204). Capacities in veh/h: car-park exit ramps 2 × 900, lot gates 600–700, bus gate 240, truck gates 350–450, site gates onto public roads 900 each, NW main cross 1,400 (signal), NE cross 1,000, tunnel merge 1,500. Routing: all 330 trucks and 30 buses use the tunnel; cars split 35% tunnel, 30% NW main cross, 35% NE cross (adjustable below). Free speeds: 22–25 km/h on site, 43 km/h on public roads and 36 km/h in the tunnel. No background traffic. Departures follow a peaked profile over the window; vehicles take the shortest route to their exit.</p>`;
+const $s = q => simEl.querySelector(q);
+$s('.scn').innerHTML = SCEN.map(s => `<button data-s="${s.id}" role="tab">${s.name}</button>`).join('');
+const SL = [['share','Vehicles leaving',10,100,5,'%',v => v * 100],['win','Leaving window',10,120,5,' min'],['s0','Cars: tunnel share',0,100,5,'%'],['s1','Cars: NW cross share',0,100,5,'%'],['s2','Cars: NE cross share',0,100,5,'%'],['capT','Tunnel merge capacity',300,2400,100,' veh/h'],['capNW','NW cross capacity',400,2600,100,' veh/h'],['capNE','NE cross capacity',300,2000,100,' veh/h'],['gate','Each site gate capacity',300,1800,100,' veh/h']];
+function cusVal(k){ const c = simCustom; return k === 'share' ? Math.round(c.share * 100) : k[0] === 's' && k.length === 2 ? c.split[+k[1]] : c[k]; }
+$s('.sl').innerHTML = SL.map(([k, n, a, b, st, u]) => `<label><span>${n} <b data-v="${k}"></b></span><input type="range" min="${a}" max="${b}" step="${st}" data-k="${k}" data-u="${u}"></label>`).join('');
+function syncSliders(){ simEl.querySelectorAll('.sl input').forEach(i => { i.value = cusVal(i.dataset.k); simEl.querySelector(`[data-v="${i.dataset.k}"]`).textContent = i.value + i.dataset.u; }); }
+$s('.sl').addEventListener('input', e => { const i = e.target; if (!i.dataset.k) return; const k = i.dataset.k, v = +i.value; if (k === 'share') simCustom.share = v / 100; else if (k.length === 2 && k[0] === 's') simCustom.split[+k[1]] = v; else simCustom[k] = v; simEl.querySelector(`[data-v="${k}"]`).textContent = v + i.dataset.u; });
+$s('.apply').addEventListener('click', () => loadScenario({ ...simCustom, id:'custom', name:'Custom', note:`${Math.round(simCustom.share * 100)}% leave over ${simCustom.win} min · cars ${simCustom.split.join('/')} (trucks and buses via tunnel) · caps T ${simCustom.capT}, NW ${simCustom.capNW}, NE ${simCustom.capNE}` }, true));
+$s('.scn').addEventListener('click', e => { const b = e.target.closest('button'); if (b) loadScenario(SCEN.find(s => s.id === b.dataset.s), false); });
+$s('.pp').addEventListener('click', () => { simPlay = !simPlay; $s('.pp').textContent = simPlay ? '❚❚ Pause' : '▶ Play'; });
+$s('.rs').addEventListener('click', () => loadScenario(simScen, false));
+$s('.spd').addEventListener('change', e => simSpeed = +e.target.value);
+$s('.x').addEventListener('click', () => setSim(false));
+$s('.all').addEventListener('click', () => { $s('.res').innerHTML = '<p class="fine">Running 7 stress tests…</p>'; setTimeout(runAll, 30); });
+function loadScenario(sc, play){
+  simScen = sc; simCustom = { ...DEF, ...sc, split:[...sc.split] }; syncSliders();
+  simEl.querySelectorAll('.scn button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.s === sc.id)));
+  $s('.snote').textContent = sc.note;
+  sim = makeSim(sc); simPlay = !!play; $s('.pp').textContent = simPlay ? '❚❚ Pause' : '▶ Play';
+  renderSim(sim); updateSimUI(true);
+}
+function updateSimUI(force){
+  if (!sim) return; const st = sim, n = st.leaving.length;
+  let parked = 0, road = 0; for (const v of st.leaving) { if (v.state === 'parked' || v.state === 'wait') parked++; else if (v.state !== 'done') road++; }
+  $s('.tm').textContent = fmtT(st.t); $s('.bar i').style.width = Math.min(100, st.t / ((st.cfg.win + 30) * 60) * 100) + '%';
+  $s('.k1').textContent = n.toLocaleString('en-US'); $s('.k2').textContent = parked.toLocaleString('en-US'); $s('.k3').textContent = road.toLocaleString('en-US'); $s('.k4').textContent = st.done.toLocaleString('en-US');
+  const w = st.w || { T:0, NW:0, NE:0 };
+  $s('.ex tbody').innerHTML = ['T','NW','NE'].map(k => {
+    const ex = st.exitTimes[k], recent = ex.filter(x => x > st.t - 900).length * 4, cap = k === 'T' ? st.cfg.capT : k === 'NW' ? st.cfg.capNW : st.cfg.capNE;
+    const d = ex.length ? st.delay[k] / ex.length : 0, los = ex.length ? LOS(d) : '–';
+    return `<tr><td><i style="background:${DEST[k].col}"></i>${DEST[k].name}</td><td>${ex.length}/${st.demand[k]}</td><td>${w[k]}</td><td>${st.maxW[k]}</td><td title="capacity ${cap} veh/h">${recent}<small>/${cap}</small></td><td><span class="los los${los}">${los}</span></td></tr>`;
+  }).join('');
+  drawChart(st);
+  for (const k of ['T','NW','NE']) { const L = exitLbl[k]; L.querySelector('b').textContent = w[k] ? `${w[k]} queuing` : (sim.exitTimes[k].length ? `${sim.exitTimes[k].length} out` : 'clear'); L.classList.toggle('hot', w[k] > 40); }
+  if (st.done === n && n && simPlay) { simPlay = false; $s('.pp').textContent = '▶ Play'; $s('.snote').textContent = `${simScen.note} — all ${n.toLocaleString('en-US')} vehicles out in ${fmtM(st.last - st.first)}.`; }
+}
+function drawChart(st){
+  const cv = $s('.chart canvas'), W = cv.clientWidth, H = cv.clientHeight, dpr = Math.min(2, devicePixelRatio);
+  if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const h = st.hist; const tmax = Math.max((st.cfg.win + 30) * 60, st.t), ymax = Math.max(20, ...h.map(r => Math.max(r[1], r[2], r[3]))) * 1.1;
+  g.strokeStyle = 'rgba(128,128,128,.25)'; g.lineWidth = 1; g.font = '10px Inter, sans-serif'; g.fillStyle = 'rgba(128,128,128,.9)';
+  for (let m = 0; m <= tmax / 60; m += 15) { const x = 28 + (W - 32) * m * 60 / tmax; g.beginPath(); g.moveTo(x, 4); g.lineTo(x, H - 14); g.stroke(); g.fillText(m + 'm', x - 6, H - 2); }
+  g.fillText(Math.round(ymax), 2, 12); g.fillText('0', 2, H - 16);
+  [['#e8251a',1],['#2f7de1',2],['#f0a020',3]].forEach(([c, i]) => { g.strokeStyle = c; g.lineWidth = 2; g.beginPath(); h.forEach((r, k) => { const x = 28 + (W - 32) * r[0] / tmax, y = (H - 16) - (H - 22) * r[i] / ymax; k ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); });
+}
+function runAll(){
+  const rows = SCEN.map(sc => {
+    const st = makeSim(sc); let guard = 0; while (st.done < st.leaving.length && st.t < 4 * 3600 && guard++ < 20000) stepSim(st, 1);
+    const S = summary(st), over = S.clear - st.cfg.win * 60, ok = st.done === st.leaving.length && over < 15 * 60 && S.avgDelay < 300;
+    const warn = st.done === st.leaving.length && !ok && S.avgDelay < 900;
+    return `<tr><td><b>${sc.name}</b><small>${sc.note}</small></td><td>${S.n.toLocaleString('en-US')}</td><td>${st.done === S.n ? fmtM(S.clear - st.first) : '> 4 h'}</td><td>${S.maxTotal}</td><td>${fmtM(S.avgDelay)}</td><td>${DEST[S.worst[0]].name.split(' ')[0]} (${S.worst[1]})</td><td><span class="vd ${ok ? 'ok' : warn ? 'wa' : 'bad'}">${ok ? 'OK' : warn ? 'Strained' : 'Fails'}</span></td></tr>`;
+  });
+  $s('.res').innerHTML = `<table class="cmp"><thead><tr><th>Test</th><th>Veh</th><th>All out in</th><th>Peak queue</th><th>Avg delay</th><th>Worst exit</th><th></th></tr></thead><tbody>${rows.join('')}</tbody></table><p class="fine">OK = everyone out within 15 min of the leaving window and average delay under 5 min. Strained = out, but slower. Fails = average delay over 15 min.</p>`;
+}
+// exit labels in 3D
+const exitLbl = {};
+const EXIT_AT = { T:new THREE.Vector3(250, 6, 183), NW:new THREE.Vector3(-300, 8, -176), NE:new THREE.Vector3(450, 8, -178) };
+for (const k of ['T','NW','NE']) { const b = document.createElement('div'); b.className = 'lbl xl'; b.innerHTML = `<i style="background:${DEST[k].col}"></i>${DEST[k].name} · <b>clear</b>`; b.style.display = 'none'; document.body.append(b); exitLbl[k] = b; }
+function placeExitLabels(){
+  const w = innerWidth, h = innerHeight;
+  for (const k in exitLbl) { const b = exitLbl[k]; if (!simOn) { b.style.display = 'none'; continue; } pv.copy(EXIT_AT[k]).project(camera); const vis = pv.z < 1 && Math.abs(pv.x) < 1.05 && Math.abs(pv.y) < 1.05; b.style.display = vis ? 'flex' : 'none'; if (vis) b.style.transform = `translate(${(pv.x*.5+.5)*w}px,${(-pv.y*.5+.5)*h}px) translate(-50%,-100%)`; }
+}
+function setSim(on){
+  if (riding) stopRide(); simOn = on; simEl.classList.toggle('show', on); document.getElementById('simbtn').setAttribute('aria-pressed', String(on));
+  for (const k in simMesh) simMesh[k].visible = on;
+  carFleet.visible = !on && layerState.veh; rigFleet.visible = !on && layerState.veh; hrFleet.visible = !on && layerState.veh;
+  VEHICLES.forEach(g => { const n = groupNodes.get(g); if (n) n.visible = !on && layerState.veh; });
+  routeGroup.visible = !on && (layerState.route || riding);
+  if (on) { info.classList.remove('show'); if (activeFloor >= 0) setFloor(-1); if (whActive) setWholesale(false); if (!sim) loadScenario(SCEN[0], false); else renderSim(sim); flyTo(new THREE.Vector3(-260, 430, 560), new THREE.Vector3(70, 0, -10)); }
+  else { simPlay = false; }
+}
+function tickSim(realDt){
+  if (!simOn || !sim) return;
+  if (simPlay) { let steps = Math.min(600, Math.round(simSpeed * realDt / 0.5)); while (steps-- > 0 && sim.done < sim.leaving.length) stepSim(sim, 0.5); if (sim.done >= sim.leaving.length) stepSim(sim, 0.5); }
+  renderSim(sim); placeExitLabels();
+  if ((tickSim.f = (tickSim.f || 0) + 1) % 6 === 0) updateSimUI();
+}
+
+// ---------- loop ----------
+function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w/h; camera.fov = w/h < 0.9 ? 62 : 45; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+const clock = new THREE.Clock();
+const ease = t => t<.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
+const camLook = new THREE.Vector3();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  stripe.offset.x -= dt * 1.6;
+  const L = curve.getLength();
+  for (const c of cars){ c.userData.u = (c.userData.u + dt * 11 / L) % 1; placeCar(c, c.userData.u); c.visible = !(riding && c === cars[0]); }
+  if (riding){
+    rideU += dt * 10 / L;
+    if (rideU >= 1) { stopRide(); }
+    else {
+      curve.getPointAt(rideU, tp); curve.getTangentAt(rideU, tn);
+      camera.position.copy(tp).addScaledVector(tn, -7).add(new THREE.Vector3(0, 2.6, 0));
+      camLook.copy(curve.getPointAt(Math.min(1, rideU + 16/L))).add(new THREE.Vector3(0,1.0,0));
+      camera.lookAt(camLook);
+      rs.textContent = tp.z < 90 ? 'Leaving the bazaar' : tp.z < 121 ? 'Ramp down' : (tp.z < 181 && tp.x < -40) ? 'Under the highway — no crossing' : tp.x < 88 ? 'Acceleration lane, climbing' : 'Merged onto highway, eastbound';
+      cars[0].visible = true; placeCar(cars[0], Math.min(1, rideU + 6/L));
+    }
+  } else if (flight){
+    flight.t = (performance.now()-flight.start)/flight.ms; const k = ease(Math.min(1, flight.t));
+    camera.position.lerpVectors(flight.p0, flight.p1, k); controls.target.lerpVectors(flight.t0, flight.t1, k);
+    if (flight.t >= 1) flight = null; controls.update();
+  } else controls.update();
+  // keep sun & shadow frustum following the view target
+  const tg = controls.target; sun.target.position.set(tg.x, 0, tg.z); sun.position.sub(sun.userData.prev || tg.clone().setY(0)).add(tg.clone().setY(0)); sun.userData.prev = tg.clone().setY(0);
+  const az = Math.atan2(camera.position.x - tg.x, camera.position.z - tg.z);
+  cn.setAttribute('transform', `rotate(${THREE.MathUtils.radToDeg(az)})`);
+  tickSim(dt);
+  placeLabels();
+  renderer.render(scene, camera);
+});
+applyLayers();
+const ld = $('#load'); ld.style.opacity = 0; setTimeout(() => ld.remove(), 650);
+window.__floor = f => setFloor(f, true);
+window.__wh = on => setWholesale(on, true);
+window.__ride = u => { startRide(); rideU = u; };
+window.__view = (a,b,c,d,e,f) => { flight=null; camera.position.set(a,b,c); controls.target.set(d,e,f); };
+document.getElementById('simbtn').addEventListener('click', () => setSim(!simOn));
+window.__ready = true;
+}
+</script>
+</body>
+</html>
