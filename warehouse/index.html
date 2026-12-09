@@ -72,7 +72,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
   </div>
   <p id="pnote"></p>
 </section>
-<p id="hint" data-t="hint">Click a block to open its roof. Drag to move, right-drag to rotate, scroll to zoom.</p>
+<p id="hint" data-t="hint">Click a block to open its roof. Drag to rotate, right-drag or Shift + drag to move, scroll to zoom.</p>
 <div id="tip" class="card"></div>
 <div id="load"><div><b data-t="loading">Loading 3D model…</b><i><u id="lbar"></u></i><small id="ltxt" style="color:var(--mute)"></small></div></div>
 
@@ -131,8 +131,8 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 {
 const T={
- en:{h1:'Neo Warehouse Park',sub:'Ulaanbaatar · precast concrete storage units for long-term lease',f1:'blocks',f2:'units',f4:'bn ₮ total',hint:'Click a block to open its roof. Drag to move, right-drag to rotate, scroll to zoom.',loading:'Loading 3D model…',lede:'Single-storey precast block · roof lifted',r1:'Units',r2:'Unit size',r3:'Block area',r4:'Build cost',v4:'1.2 bn ₮',r5:'Rent, full block',v5:'40 M ₮ / mo',r6:'Gross rental yield',pick:'Hover or tap a unit, in the plan or in 3D.',note:'Figures from the Dec 2026 preliminary model: 100% occupancy, before tax and costs. Rent 50,000 ₮/m² per month.',b1:'Open all roofs',b2:'Close all',b3:'Play reveal',b4:'Reset view',ph0:'All phases',ph1:'Phase 1',ph2:'Phase 2',ph3:'Phase 3',r7:'Construction',ftot:'bn ₮ total',fbuild:'bn ₮ build',pn:(k,y,n,c)=>`Phase ${k}, ${y}: ${n} new block${n>1?'s':''}. Built by end of ${y}: ${c} of 56. Later phases shown as outlines.`,pp:(k,y)=>`Phase ${k} · ${y}`,b5:'Solar roof: on',b5off:'Solar roof: off',block:'Block',unit:'Unit',uinfo:'4 × 10 m · 40 m²<br>Rent 2.0 M ₮ / month · 24 M ₮ / year<br>Build cost 60 M ₮',click:'click to open',lang:'MN'},
- mn:{h1:'Нео агуулахын парк',sub:'Улаанбаатар · угсармал бетон агуулахын урт хугацааны түрээс',f1:'блок',f2:'нэгж',f4:'тэрбум ₮ нийт',hint:'Блок дээр дарж дээврийг нээнэ. Чирж зөөнө, баруун товчоор эргүүлнэ, гүйлгэж томруулна.',loading:'3D загвар ачаалж байна…',lede:'Нэг давхар угсармал блок · дээвэр нээлттэй',r1:'Нэгж',r2:'Нэгжийн хэмжээ',r3:'Блокийн талбай',r4:'Барилгын өртөг',v4:'1.2 тэрбум ₮',r5:'Түрээс, бүтэн блок',v5:'40 сая ₮ / сар',r6:'Нийт түрээсийн өгөөж',pick:'Төлөвлөгөө эсвэл 3D дээрх нэгжийг сонгоно уу.',note:'2026.12-ын урьдчилсан тооцоо: 100% дүүргэлт, татвар ба зардлын өмнө. Түрээс 50,000 ₮/м² сард.',b1:'Бүх дээврийг нээх',b2:'Бүгдийг хаах',b3:'Дараалан нээх',b4:'Харагдацыг сэргээх',ph0:'Бүх үе шат',ph1:'1-р үе шат',ph2:'2-р үе шат',ph3:'3-р үе шат',r7:'Барилгажилт',ftot:'тэрбум ₮ нийт',fbuild:'тэрбум ₮ барилга',pn:(k,y,n,c)=>`${k}-р үе шат, ${y} он: ${n} шинэ блок. ${y} оны эцэст: 56-аас ${c} блок. Дараагийн үе шатууд хүрээгээр харагдана.`,pp:(k,y)=>`${k}-р үе шат · ${y}`,b5:'Нарны хавтан: асаалттай',b5off:'Нарны хавтан: унтраалттай',block:'Блок',unit:'Нэгж',uinfo:'4 × 10 м · 40 м²<br>Түрээс 2.0 сая ₮ / сар · 24 сая ₮ / жил<br>Барилгын өртөг 60 сая ₮',click:'дарж нээнэ',lang:'EN'}};
+ en:{h1:'Neo Warehouse Park',sub:'Ulaanbaatar · precast concrete storage units for long-term lease',f1:'blocks',f2:'units',f4:'bn ₮ total',hint:'Click a block to open its roof. Drag to rotate, right-drag or Shift + drag to move, scroll to zoom.',loading:'Loading 3D model…',lede:'Single-storey precast block · roof lifted',r1:'Units',r2:'Unit size',r3:'Block area',r4:'Build cost',v4:'1.2 bn ₮',r5:'Rent, full block',v5:'40 M ₮ / mo',r6:'Gross rental yield',pick:'Hover or tap a unit, in the plan or in 3D.',note:'Figures from the Dec 2026 preliminary model: 100% occupancy, before tax and costs. Rent 50,000 ₮/m² per month.',b1:'Open all roofs',b2:'Close all',b3:'Play reveal',b4:'Reset view',ph0:'All phases',ph1:'Phase 1',ph2:'Phase 2',ph3:'Phase 3',r7:'Construction',ftot:'bn ₮ total',fbuild:'bn ₮ build',pn:(k,y,n,c)=>`Phase ${k}, ${y}: ${n} new block${n>1?'s':''}. Built by end of ${y}: ${c} of 56. Later phases shown as outlines.`,pp:(k,y)=>`Phase ${k} · ${y}`,b5:'Solar roof: on',b5off:'Solar roof: off',block:'Block',unit:'Unit',uinfo:'4 × 10 m · 40 m²<br>Rent 2.0 M ₮ / month · 24 M ₮ / year<br>Build cost 60 M ₮',click:'click to open',lang:'MN'},
+ mn:{h1:'Нео агуулахын парк',sub:'Улаанбаатар · угсармал бетон агуулахын урт хугацааны түрээс',f1:'блок',f2:'нэгж',f4:'тэрбум ₮ нийт',hint:'Блок дээр дарж дээврийг нээнэ. Чирж эргүүлнэ, баруун товч эсвэл Shift + чирж зөөнө, гүйлгэж томруулна.',loading:'3D загвар ачаалж байна…',lede:'Нэг давхар угсармал блок · дээвэр нээлттэй',r1:'Нэгж',r2:'Нэгжийн хэмжээ',r3:'Блокийн талбай',r4:'Барилгын өртөг',v4:'1.2 тэрбум ₮',r5:'Түрээс, бүтэн блок',v5:'40 сая ₮ / сар',r6:'Нийт түрээсийн өгөөж',pick:'Төлөвлөгөө эсвэл 3D дээрх нэгжийг сонгоно уу.',note:'2026.12-ын урьдчилсан тооцоо: 100% дүүргэлт, татвар ба зардлын өмнө. Түрээс 50,000 ₮/м² сард.',b1:'Бүх дээврийг нээх',b2:'Бүгдийг хаах',b3:'Дараалан нээх',b4:'Харагдацыг сэргээх',ph0:'Бүх үе шат',ph1:'1-р үе шат',ph2:'2-р үе шат',ph3:'3-р үе шат',r7:'Барилгажилт',ftot:'тэрбум ₮ нийт',fbuild:'тэрбум ₮ барилга',pn:(k,y,n,c)=>`${k}-р үе шат, ${y} он: ${n} шинэ блок. ${y} оны эцэст: 56-аас ${c} блок. Дараагийн үе шатууд хүрээгээр харагдана.`,pp:(k,y)=>`${k}-р үе шат · ${y}`,b5:'Нарны хавтан: асаалттай',b5off:'Нарны хавтан: унтраалттай',block:'Блок',unit:'Нэгж',uinfo:'4 × 10 м · 40 м²<br>Түрээс 2.0 сая ₮ / сар · 24 сая ₮ / жил<br>Барилгын өртөг 60 сая ₮',click:'дарж нээнэ',lang:'EN'}};
 let L='en';
 const $=s=>document.querySelector(s);
 const tr=k=>T[L][k];
@@ -150,9 +150,9 @@ const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(40,1,1,6000);
 const controls=new OrbitControls(camera,renderer.domElement);
 controls.enableDamping=true;controls.maxPolarAngle=Math.PI*0.47;controls.minDistance=15;controls.maxDistance=1600;
-// hand tool: left-drag moves the site, right-drag rotates, wheel zooms
-controls.mouseButtons={LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.ROTATE,RIGHT:THREE.MOUSE.ROTATE};
-controls.touches={ONE:THREE.TOUCH.PAN,TWO:THREE.TOUCH.DOLLY_ROTATE};
+// left-drag rotates; right-drag or Shift + drag moves the site (hand); wheel zooms
+controls.mouseButtons={LEFT:THREE.MOUSE.ROTATE,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.PAN};
+controls.touches={ONE:THREE.TOUCH.ROTATE,TWO:THREE.TOUCH.DOLLY_PAN};
 controls.screenSpacePanning=false;controls.panSpeed=1.1;
 let dragging=false;
 renderer.domElement.addEventListener('pointerdown',()=>{dragging=true;renderer.domElement.style.cursor='grabbing'});
